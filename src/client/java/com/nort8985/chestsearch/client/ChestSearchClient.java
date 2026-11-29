@@ -8,6 +8,7 @@ import com.nort8985.chestsearch.database.DatabaseManager;
 import com.nort8985.chestsearch.database.StorageDatabase;
 import com.nort8985.chestsearch.gui.ChestSearchScreen;
 import com.nort8985.chestsearch.navigation.WaypointManager;
+import com.nort8985.chestsearch.navigation.WaypointRenderer;
 import com.nort8985.chestsearch.scanner.ContainerScanner;
 import com.nort8985.chestsearch.search.ItemNameResolver;
 import com.nort8985.chestsearch.search.SearchManager;

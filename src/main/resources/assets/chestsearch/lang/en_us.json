@@ -135,5 +135,6 @@
   "chestsearch.label.coords": "%s, %s, %s",
   "chestsearch.label.separator": "•",
   "chestsearch.label.page": "%s / %s",
-  "chestsearch.settings.loading": "Loading database…"
+  "chestsearch.settings.loading": "Loading database…",
+  "key.categories.chestsearch.general": "ChestSearch"
 }

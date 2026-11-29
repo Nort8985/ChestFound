@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -18,7 +19,8 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class Keybinds {
 	public static final String CATEGORY_KEY = "key.categories.chestsearch";
-	private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(CATEGORY_KEY);
+	private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(
+			Identifier.of(ChestSearchClient.MOD_ID, "general"));
 
 	private static KeyBinding openSearch;
 	private static KeyBinding openStorages;
