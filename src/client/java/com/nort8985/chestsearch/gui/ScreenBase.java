@@ -46,6 +46,30 @@ public abstract class ScreenBase extends Screen {
 		left = (width - panelWidth) / 2;
 		top = (height - panelHeight) / 2;
 		buildLayout();
+		addHeaderButtons();
+	}
+
+	/**
+	 * Every window gets the same two header controls so nothing is ever unreachable: a settings
+	 * shortcut and a close button. The settings window itself only gets the close button.
+	 */
+	private void addHeaderButtons() {
+		int right = left + panelWidth - 20;
+		addDrawableChild(new com.nort8985.chestsearch.gui.widget.SimpleButton(
+				right, top + 3, 16, 16, Text.literal("\u2715"), this::close));
+		if (!(this instanceof SettingsScreen)) {
+			addDrawableChild(new com.nort8985.chestsearch.gui.widget.SimpleButton(
+					right - 18, top + 3, 16, 16, Text.literal("\u2699"), () -> {
+						if (minecraft != null) {
+							minecraft.setScreen(new SettingsScreen(parentOrNull()));
+						}
+					}));
+		}
+	}
+
+	/** The screen to return to when opening a sub-window from this one. */
+	protected Screen parentOrNull() {
+		return this;
 	}
 
 	/** Desired width of the window. */
@@ -73,10 +97,15 @@ public abstract class ScreenBase extends Screen {
 		context.fill(left, top, left + panelWidth, top + TITLE_HEIGHT, Theme.HEADER_BACKGROUND);
 		context.fill(left, top + TITLE_HEIGHT - 1, left + panelWidth, top + TITLE_HEIGHT, Theme.ACCENT_DIM);
 
+		int titleArea = panelWidth - 56;
 		context.drawTextWithShadow(textRenderer, title, left + 8, top + 7, Theme.TEXT_PRIMARY);
 		if (subtitle != null && !subtitle.isEmpty()) {
 			int titleWidth = textRenderer.getWidth(title);
-			context.drawTextWithShadow(textRenderer, subtitle, left + 8 + titleWidth + 6, top + 7, Theme.TEXT_MUTED);
+			int available = titleArea - titleWidth - 6;
+			if (available > 20) {
+				Draw.text(context, textRenderer, subtitle, left + 8 + titleWidth + 6, top + 7,
+						Theme.TEXT_MUTED, available);
+			}
 		}
 	}
 

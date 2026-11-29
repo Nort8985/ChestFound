@@ -71,6 +71,11 @@ public class ChestSearchScreen extends ScreenBase {
 		this.returnTo = returnTo;
 	}
 
+	@Override
+	protected net.minecraft.client.gui.screen.Screen parentOrNull() {
+		return returnTo;
+	}
+
 	/**
 	 * Opens the search window from a container screen and remembers it, so closing the window puts
 	 * the player back into the container they were using instead of dropping them into the world.
@@ -140,26 +145,34 @@ public class ChestSearchScreen extends ScreenBase {
 	private record FilterChip(String label, int width, boolean active, Runnable action) {
 	}
 
+	/** Width a chip needs so its (possibly long, translated) label is never clipped. */
+	private int chipWidth(String label) {
+		return textRenderer.getWidth(label) + 8;
+	}
+
 	private List<FilterChip> filterChips() {
 		List<FilterChip> chips = new ArrayList<>();
 		boolean allTypes = !filter.hasTypeFilter();
-		chips.add(new FilterChip(Text.translatable("chestsearch.filter.all").getString(), 30, allTypes,
+		chips.add(chipOf("chestsearch.filter.all", allTypes,
 				() -> applyFilter(filter.withTypes(Set.of()))));
-		chips.add(new FilterChip(Text.translatable("chestsearch.filter.chests").getString(), 48,
+		chips.add(chipOf("chestsearch.filter.chests",
 				isTypeSet(Set.of(StorageType.CHEST, StorageType.DOUBLE_CHEST, StorageType.TRAPPED_CHEST,
 						StorageType.DOUBLE_TRAPPED_CHEST)),
 				() -> applyFilter(filter.withTypes(EnumSet.of(StorageType.CHEST, StorageType.DOUBLE_CHEST,
 						StorageType.TRAPPED_CHEST, StorageType.DOUBLE_TRAPPED_CHEST)))));
-		chips.add(new FilterChip(Text.translatable("chestsearch.filter.barrels").getString(), 44,
-				isTypeSet(Set.of(StorageType.BARREL)),
+		chips.add(chipOf("chestsearch.filter.barrels", isTypeSet(Set.of(StorageType.BARREL)),
 				() -> applyFilter(filter.withTypes(EnumSet.of(StorageType.BARREL)))));
-		chips.add(new FilterChip(Text.translatable("chestsearch.filter.shulkers").getString(), 52,
-				isTypeSet(Set.of(StorageType.SHULKER_BOX)),
+		chips.add(chipOf("chestsearch.filter.shulkers", isTypeSet(Set.of(StorageType.SHULKER_BOX)),
 				() -> applyFilter(filter.withTypes(EnumSet.of(StorageType.SHULKER_BOX)))));
-		chips.add(new FilterChip(Text.translatable("chestsearch.filter.loaded").getString(), 74,
-				filter.isOnlyLoadedChunks(), () -> applyFilter(filter.withOnlyLoadedChunks(!filter.isOnlyLoadedChunks()))));
-		chips.add(new FilterChip(sortLabel(), 76, true, this::cycleSort));
+		chips.add(chipOf("chestsearch.filter.loaded", filter.isOnlyLoadedChunks(),
+				() -> applyFilter(filter.withOnlyLoadedChunks(!filter.isOnlyLoadedChunks()))));
+		chips.add(new FilterChip(sortLabel(), chipWidth(sortLabel()), true, this::cycleSort));
 		return chips;
+	}
+
+	private FilterChip chipOf(String key, boolean active, Runnable action) {
+		String label = Text.translatable(key).getString();
+		return new FilterChip(label, chipWidth(label), active, action);
 	}
 
 	private boolean isTypeSet(Set<StorageType> types) {
