@@ -136,12 +136,12 @@ public class StorageDetailsScreen extends ScreenBase {
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void renderWindow(DrawContext context, int mouseX, int mouseY, float delta) {
 		queryContext.newFrame();
 		reloadStorage();
 		String subtitle = storage == null ? "" : ContainerNaming.describe(storage);
 		drawFrame(context, Text.translatable("chestsearch.details.title").getString(), subtitle);
-		super.render(context, mouseX, mouseY, delta);
+		renderWidgets(context, mouseX, mouseY, delta);
 
 		int contentLeft = left + 8;
 		int y = top + TITLE_HEIGHT + 5;

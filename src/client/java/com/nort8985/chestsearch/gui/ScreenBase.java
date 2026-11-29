@@ -29,6 +29,8 @@ public abstract class ScreenBase extends Screen {
 	protected int top;
 	protected int panelWidth;
 	protected int panelHeight;
+	/** Set when {@link #renderWindow} threw; the window then stops drawing and closes itself. */
+	private boolean failed;
 
 	protected ScreenBase(Text title) {
 		super(title);
@@ -123,6 +125,48 @@ public abstract class ScreenBase extends Screen {
 		Draw.chip(context, textRenderer, label, x, y,
 				active ? Theme.CHIP_BACKGROUND_ACTIVE : Theme.CHIP_BACKGROUND,
 				active ? Theme.TEXT_ON_ACCENT : Theme.CHIP_TEXT);
+	}
+
+	/**
+	 * Renders the window with a safety net.
+	 *
+	 * <p>Vanilla does not catch exceptions thrown by a screen's {@code render}: the exception escapes
+	 * into the GUI pass, the frame is abandoned, and the player is left with an interface that never
+	 * comes back — including the main menu. Nothing a ChestSearch window draws is important enough
+	 * for that, so a failure is logged once, the window is closed and the game keeps rendering.
+	 */
+	@Override
+	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+		if (failed) {
+			// Still draw a plain backdrop so the game does not look frozen behind a dead window.
+			context.fill(0, 0, width, height, 0x90000000);
+			return;
+		}
+		try {
+			renderWindow(context, mouseX, mouseY, delta);
+		} catch (RuntimeException | LinkageError e) {
+			failed = true;
+			ChestSearchClient.LOGGER.error("ChestSearch window {} failed to render; closing it", getClass().getSimpleName(), e);
+			try {
+				close();
+			} catch (RuntimeException closeFailure) {
+				ChestSearchClient.LOGGER.debug("Could not close the failed window: {}", closeFailure.toString());
+			}
+		}
+	}
+
+	/** Draws the actual window content. Subclasses implement this instead of {@link #render}. */
+	protected abstract void renderWindow(DrawContext context, int mouseX, int mouseY, float delta);
+
+	/**
+	 * Draws the vanilla widget layer (buttons, text fields) for subclasses.
+	 *
+	 * <p>Subclasses used to call {@code super.render(...)} for this. Now that {@code render} is the
+	 * guarded entry point, that call would recurse into the guard, so the widget pass is exposed
+	 * under its own name.
+	 */
+	protected final void renderWidgets(DrawContext context, int mouseX, int mouseY, float delta) {
+		super.render(context, mouseX, mouseY, delta);
 	}
 
 	@Override

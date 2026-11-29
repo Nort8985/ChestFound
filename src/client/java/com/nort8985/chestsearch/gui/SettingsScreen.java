@@ -169,9 +169,9 @@ public class SettingsScreen extends ScreenBase {
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void renderWindow(DrawContext context, int mouseX, int mouseY, float delta) {
 		drawFrame(context, Text.translatable("chestsearch.settings.title").getString(), "");
-		super.render(context, mouseX, mouseY, delta);
+		renderWidgets(context, mouseX, mouseY, delta);
 
 		ChestSearchClient client = mod();
 		int y = top + panelHeight - 58;
