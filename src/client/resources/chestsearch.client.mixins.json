@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.nort8985.chestsearch.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPlayerInteractionManagerMixin",
+    "HandledScreenMixin",
+    "ScreenAccessMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

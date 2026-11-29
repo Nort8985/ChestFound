@@ -1,0 +1,45 @@
+# Gradle
+
+.gradle/
+build/
+out/
+classes/
+
+# Eclipse
+
+*.launch
+
+# Idea
+
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VSCode
+
+.settings/
+.vscode/
+bin/
+.classpath
+.project
+
+# macOS
+
+*.DS_Store
+
+# Fabric / Minecraft run directory
+
+run/
+
+# Java
+
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+
+# Local tooling
+
+.tools/
+*.log

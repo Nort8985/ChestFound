@@ -1,0 +1,96 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Loom adds the essential repositories (Mojang, FabricMC, Maven Central) automatically.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"chestsearch" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Tests for the pure-Java parts (database, search, geometry) run without Minecraft.
+	testImplementation platform("org.junit:junit-bom:5.11.0")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+// Values are captured at configuration time so the tasks stay compatible with the Gradle
+// configuration cache (referencing `project` inside an execution-time closure is not allowed).
+def resourceExpansions = [
+	"version"          : project.version,
+	"minecraft_version": project.minecraft_version,
+	"loader_version"   : project.loader_version
+]
+
+processResources {
+	inputs.properties resourceExpansions
+
+	filesMatching("fabric.mod.json") {
+		expand resourceExpansions
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = Integer.parseInt(project.java_version)
+	it.options.encoding = "UTF-8"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.toVersion(project.java_version)
+	targetCompatibility = JavaVersion.toVersion(project.java_version)
+}
+
+def licenseSuffix = project.archives_base_name
+
+jar {
+	from("LICENSE") {
+		rename { String fileName -> "${fileName}_${licenseSuffix}" }
+	}
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+		// Add repositories to publish to here.
+	}
+}
