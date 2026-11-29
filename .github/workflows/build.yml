@@ -292,12 +292,20 @@ jobs:
           } > notes.md
           echo "::notice::release notes written, jar $name"
 
-          # The tag cannot be pushed from here: the workflow token is not allowed to promote a ref
-          # that contains workflow files ("refusing to allow a GitHub App to create or update
-          # workflow"), so `gh release create --target` is the only way. It creates the tag itself.
-          if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
-            echo "::error::tag $TAG already exists on the remote; delete it before re-building this release"
-            exit 1
+          # If the tag already exists and points at the built commit, the release is attached to it
+          # with --verify-tag. Creating a tag from here is not possible: the workflow token is not
+          # allowed to touch refs that contain workflow files ("Resource not accessible by
+          # integration"), so for such a commit the tag is pushed by a maintainer beforehand.
+          tag_sha=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1 | head -1)
+          if [ -n "$tag_sha" ]; then
+            if [ "$tag_sha" != "$BUILD_SHA" ]; then
+              echo "::error::tag $TAG points at $tag_sha but this run built $BUILD_SHA"
+              exit 1
+            fi
+            echo "::notice::tag $TAG already points at the built commit; attaching the release to it"
+            use_existing_tag=true
+          else
+            use_existing_tag=false
           fi
 
           extra=()
@@ -307,8 +315,13 @@ jobs:
 
           # `gh` needs a repository it can detect from the (detached) worktree; passing it explicitly
           # avoids relying on that detection.
+          target_args=(--target "$BUILD_SHA")
+          if [ "$use_existing_tag" = "true" ]; then
+            target_args=(--verify-tag)
+          fi
+
           if ! out=$(gh release create "$TAG" "$jar" --repo "$GITHUB_REPOSITORY" \
-                --title "ChestSearch $TAG" --target "$BUILD_SHA" --notes-file notes.md "${extra[@]}" 2>&1); then
+                --title "ChestSearch $TAG" "${target_args[@]}" --notes-file notes.md "${extra[@]}" 2>&1); then
             echo "::error::gh release create failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
             exit 1
           fi
