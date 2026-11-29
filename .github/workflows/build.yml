@@ -5,6 +5,15 @@ on:
     branches: [ "main", "arena/**" ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Create a GitHub release with this tag (e.g. v1.0.0). Leave empty to only build."
+        required: false
+        default: ""
+      prerelease:
+        description: "Mark the release as a pre-release"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -204,6 +213,33 @@ jobs:
           done
           echo "::notice::mixin shadow fields remapped: $(javap -p "$tmp"/com/nort8985/chestsearch/mixin/HandledScreenMixin.class | grep -c field_ || true) intermediary names"
           unzip -p "$jar" fabric.mod.json | head -40
+
+      - name: Publish release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && steps.verify.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ inputs.release_tag }}"
+          jar=$(echo build/libs/*.jar | tr ' ' '\n' | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1)
+          echo "Releasing $jar as $tag"
+          flags=""
+          case "${{ inputs.prerelease }}" in
+            true|True|TRUE) flags="--prerelease" ;;
+          esac
+          [ -n "$flags" ] && set -- $flags || set --
+          gh release create "$tag" "$jar" \
+            --title "ChestSearch $tag" \
+            --target "$GITHUB_SHA" \
+            --notes "Client-side container search for Minecraft 1.21.11 (Fabric).
+
+          **Install:** place \`$(basename "$jar")\` in \`.minecraft/mods\` together with Fabric Loader 0.18+
+          for 1.21.11 and Fabric API for 1.21.11. Nothing is needed on the server.
+
+          **Hotkeys:** C search, [ storage list, ] toggle markers, \\ clear markers
+          (rebindable under Controls -> Key Binds -> ChestSearch).
+
+          See README.md for features, data layout and known limitations." \
+            $flags
 
       - name: Fail when the build failed
         if: always()
