@@ -34,6 +34,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref != '' && inputs.source_ref || github.sha }}
+          # The release step pushes a tag and derives the commit from the worktree, so the full
+          # history and credentials are needed. Without them a re-built release got a wrong target.
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -261,19 +264,21 @@ jobs:
           PRERELEASE: ${{ inputs.prerelease }}
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
-          set -e
+          set -euo pipefail
           # The commit the jar was actually built from. `github.sha` is the ref the dispatch started
-          # from, which is *not* the checked out commit when `source_ref` is used — the release has
-          # to point at the code inside the jar, so it is read from the worktree.
+          # from, which is *not* the checked out commit when `source_ref` is used, so it is read from
+          # the worktree: the release must point at the code that is inside the jar.
           BUILD_SHA=$(git rev-parse HEAD)
           echo "tag='$TAG' prerelease='$PRERELEASE' dispatched_sha=$GITHUB_SHA build_sha=$BUILD_SHA"
           if [ -z "$TAG" ]; then
             echo "No release tag given; skipping the release."
             exit 0
           fi
+
           jar=$(echo build/libs/*.jar | tr ' ' '\n' | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1)
           name=$(basename "$jar")
           echo "Releasing $name as $TAG"
+
           {
             echo "Client-side container search for Minecraft 1.21.11 (Fabric)."
             echo
@@ -283,12 +288,37 @@ jobs:
             echo
             echo "See README.md (Russian) or README.en.md (English) for features, data layout and known limitations."
           } > notes.md
-          if [ "$(echo "$PRERELEASE" | tr 'A-Z' 'a-z')" = "true" ]; then
-            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$BUILD_SHA" --prerelease --notes-file notes.md
+
+          # The tag is created here rather than by `gh release create --target`: that flag has to
+          # resolve the commit for a repository whose checkout is detached, which is exactly this
+          # case, and it silently produced a wrong (or no) target for re-built releases. Pushing the
+          # tag first makes the release point at the built commit by construction.
+          if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
+            echo "Tag $TAG already exists on the remote."
           else
-            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$BUILD_SHA" --notes-file notes.md
+            git tag "$TAG" "$BUILD_SHA"
+            git push origin "refs/tags/$TAG"
           fi
-          gh release view "$TAG" --json assets --jq '.assets[] | "asset: \(.name) \(.size) bytes"'
+
+          extra=()
+          if [ "$(echo "$PRERELEASE" | tr 'A-Z' 'a-z')" = "true" ]; then
+            extra+=(--prerelease)
+          fi
+
+          # `gh` needs a repository it can detect from the (detached) worktree; passing it explicitly
+          # avoids relying on that detection.
+          if ! out=$(gh release create "$TAG" "$jar" --repo "$GITHUB_REPOSITORY" \
+                --title "ChestSearch $TAG" --verify-tag --notes-file notes.md "${extra[@]}" 2>&1); then
+            echo "::error::gh release create failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
+          printf '%s\n' "$out"
+
+          if ! out=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,targetCommitish 2>&1); then
+            echo "::error::gh release view failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
+          printf '%s\n' "$out"
 
       - name: Fail when the build failed
         if: always()
