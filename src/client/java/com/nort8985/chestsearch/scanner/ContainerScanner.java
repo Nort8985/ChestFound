@@ -119,6 +119,11 @@ public final class ContainerScanner {
 			}
 		}
 
+		if (!mod.getConfig().config.isScanAllowed(type)) {
+			// This storage type was disabled by the player in config.json.
+			return;
+		}
+
 		String dimension = world.getRegistryKey().getValue().toString();
 		Map<String, Integer> items = readContainerSlots(handler, kind);
 

@@ -29,19 +29,8 @@ public final class ChestSearchConfig {
 	/** Maximum distance in blocks at which markers are drawn. 0 = no limit. */
 	public int waypointMaxDistance = 256;
 
-	/** Whether the marker should be drawn through blocks (false = only when visible). */
-	public boolean waypointThroughBlocks = true;
-
 	/** Whether a name/distance label is drawn next to each marker. */
 	public boolean waypointLabels = true;
-
-	/** Forces the storage list to show only the current dimension. */
-	public boolean storagesCurrentDimensionOnly = false;
-
-	/** The dimension filter remembers nothing by default. */
-
-	/** Whether the search should prefer loaded storages by default (they are always sorted first). */
-	public boolean preferLoaded = true;
 
 	/** Default sort mode of the search window. */
 	public String defaultSortMode = SearchFilter.SortMode.COUNT.getId();
@@ -49,12 +38,7 @@ public final class ChestSearchConfig {
 	/** Whether the "inventory button" is shown in the player inventory. */
 	public boolean showInventoryButton = true;
 
-	/** Position of the inventory button. */
-	public int inventoryButtonX = 154;
-
-	public int inventoryButtonY = 4;
-
-	/** Whether to remember the size of the search window between sessions. */
+	/** Whether to remember the size of the search window between sessions (see {@code lastWindow*}). */
 	public boolean rememberWindowSize = true;
 
 	public int lastWindowWidth = 320;
@@ -76,6 +60,7 @@ public final class ChestSearchConfig {
 		return result;
 	}
 
+	/** Whether a storage type may be scanned and stored. */
 	public boolean isScanAllowed(StorageType type) {
 		return type != null && !getDisabledStorageTypes().contains(type);
 	}

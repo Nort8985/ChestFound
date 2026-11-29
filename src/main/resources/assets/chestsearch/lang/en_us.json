@@ -101,7 +101,6 @@
   "chestsearch.settings.scan": "Automatic scanning",
   "chestsearch.settings.autoSave": "Autosave",
   "chestsearch.settings.waypoints": "Show waypoints",
-  "chestsearch.settings.throughBlocks": "Waypoints through blocks",
   "chestsearch.settings.inventoryButton": "Inventory button",
   "chestsearch.settings.waypointDistance": "Waypoint range: %s",
   "chestsearch.settings.clearDatabase": "Clear database",
@@ -140,5 +139,7 @@
   "chestsearch.sort.lastscanned": "Last scanned",
   "chestsearch.nav.shown": "Markers shown",
   "chestsearch.nav.hidden": "Markers hidden",
-  "chestsearch.nav.hint": "[%s] clear markers"
+  "chestsearch.nav.hint": "[%s] clear markers",
+  "chestsearch.settings.labels": "Marker labels",
+  "chestsearch.settings.rememberSize": "Remember window size"
 }

@@ -101,7 +101,6 @@
   "chestsearch.settings.scan": "Автоматическое сканирование",
   "chestsearch.settings.autoSave": "Автосохранение",
   "chestsearch.settings.waypoints": "Показывать метки",
-  "chestsearch.settings.throughBlocks": "Метки сквозь блоки",
   "chestsearch.settings.inventoryButton": "Кнопка в инвентаре",
   "chestsearch.settings.waypointDistance": "Дальность меток: %s",
   "chestsearch.settings.clearDatabase": "Очистить базу",
@@ -140,5 +139,7 @@
   "chestsearch.sort.lastscanned": "Последнее сканирование",
   "chestsearch.nav.shown": "Метки показаны",
   "chestsearch.nav.hidden": "Метки скрыты",
-  "chestsearch.nav.hint": "[%s] очистить метки"
+  "chestsearch.nav.hint": "[%s] очистить метки",
+  "chestsearch.settings.labels": "Подписи метки",
+  "chestsearch.settings.rememberSize": "Запоминать размер окна"
 }

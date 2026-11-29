@@ -86,16 +86,21 @@ public class ChestSearchScreen extends ScreenBase {
 
 	@Override
 	protected int computeWidth() {
-		return Math.max(300, Math.min(420, mod().getConfig().config.lastWindowWidth > 0
+		return Math.max(300, Math.min(420, rememberSize() && mod().getConfig().config.lastWindowWidth > 0
 				? mod().getConfig().config.lastWindowWidth
 				: 360));
 	}
 
 	@Override
 	protected int computeHeight() {
-		return Math.max(200, Math.min(360, mod().getConfig().config.lastWindowHeight > 0
+		return Math.max(200, Math.min(360, rememberSize() && mod().getConfig().config.lastWindowHeight > 0
 				? mod().getConfig().config.lastWindowHeight
 				: 250));
+	}
+
+	private boolean rememberSize() {
+		ChestSearchClient client = mod();
+		return client != null && client.getConfig() != null && client.getConfig().config.rememberWindowSize;
 	}
 
 	@Override
@@ -381,7 +386,7 @@ public class ChestSearchScreen extends ScreenBase {
 	@Override
 	public void close() {
 		ChestSearchClient client = mod();
-		if (client != null) {
+		if (client != null && client.getConfig().config.rememberWindowSize) {
 			client.getConfig().config.lastWindowWidth = panelWidth;
 			client.getConfig().config.lastWindowHeight = panelHeight;
 			client.getConfig().save();
@@ -467,6 +472,16 @@ public class ChestSearchScreen extends ScreenBase {
 		}
 
 		@Override
+		@Override
+		public boolean onRowRightClicked(int index, int mouseX, int mouseY) {
+			List<SearchResult> rows = response.getResults();
+			if (index < 0 || index >= rows.size()) {
+				return false;
+			}
+			toggleWaypoint(rows.get(index));
+			return true;
+		}
+
 		public void onRowClicked(int index, int mouseX, int mouseY) {
 			List<SearchResult> rows = response.getResults();
 			if (index < 0 || index >= rows.size()) {

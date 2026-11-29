@@ -60,8 +60,10 @@ public class SettingsScreen extends ScreenBase {
 				() -> config.autoSave = !config.autoSave));
 		toggles.add(new Toggle("chestsearch.settings.waypoints", () -> config.waypointsEnabled,
 				() -> config.waypointsEnabled = !config.waypointsEnabled));
-		toggles.add(new Toggle("chestsearch.settings.throughBlocks", () -> config.waypointLabels,
+		toggles.add(new Toggle("chestsearch.settings.labels", () -> config.waypointLabels,
 				() -> config.waypointLabels = !config.waypointLabels));
+		toggles.add(new Toggle("chestsearch.settings.rememberSize", () -> config.rememberWindowSize,
+				() -> config.rememberWindowSize = !config.rememberWindowSize));
 		toggles.add(new Toggle("chestsearch.settings.inventoryButton", () -> config.showInventoryButton,
 				() -> config.showInventoryButton = !config.showInventoryButton));
 
