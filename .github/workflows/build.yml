@@ -292,18 +292,12 @@ jobs:
           } > notes.md
           echo "::notice::release notes written, jar $name"
 
-          # The tag is created here rather than by `gh release create --target`: that flag has to
-          # resolve the commit for a repository whose checkout is detached, which is exactly this
-          # case, and it silently produced a wrong (or no) target for re-built releases. Pushing the
-          # tag first makes the release point at the built commit by construction.
+          # The tag cannot be pushed from here: the workflow token is not allowed to promote a ref
+          # that contains workflow files ("refusing to allow a GitHub App to create or update
+          # workflow"), so `gh release create --target` is the only way. It creates the tag itself.
           if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
-            echo "Tag $TAG already exists on the remote."
-          else
-            if ! out=$(git tag "$TAG" "$BUILD_SHA" && git push origin "refs/tags/$TAG" 2>&1); then
-              echo "::error::could not create tag $TAG: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
-              exit 1
-            fi
-            echo "::notice::tag $TAG created and pushed"
+            echo "::error::tag $TAG already exists on the remote; delete it before re-building this release"
+            exit 1
           fi
 
           extra=()
@@ -314,7 +308,7 @@ jobs:
           # `gh` needs a repository it can detect from the (detached) worktree; passing it explicitly
           # avoids relying on that detection.
           if ! out=$(gh release create "$TAG" "$jar" --repo "$GITHUB_REPOSITORY" \
-                --title "ChestSearch $TAG" --verify-tag --notes-file notes.md "${extra[@]}" 2>&1); then
+                --title "ChestSearch $TAG" --target "$BUILD_SHA" --notes-file notes.md "${extra[@]}" 2>&1); then
             echo "::error::gh release create failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
             exit 1
           fi
