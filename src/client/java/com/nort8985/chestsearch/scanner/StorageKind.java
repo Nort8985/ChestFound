@@ -108,6 +108,9 @@ public final class StorageKind {
 		if (type == ScreenHandlerType.GENERIC_9X2) {
 			return 2;
 		}
+		if (type == ScreenHandlerType.GENERIC_9X3) {
+			return 3;
+		}
 		if (type == ScreenHandlerType.GENERIC_9X4) {
 			return 4;
 		}

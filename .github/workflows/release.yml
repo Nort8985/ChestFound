@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+      prerelease:
+        description: "Mark as pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --console=plain
+
+      - name: Collect the mod jar
+        id: jar
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1)
+          echo "jar=$jar" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$jar")" >> "$GITHUB_OUTPUT"
+          unzip -l "$jar" | grep -E 'fabric.mod.json|chestsearch.client.mixins.json'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ inputs.tag }}"
+          flags=""
+          if [ "${{ inputs.prerelease }}" = "true" ]; then flags="--prerelease"; fi
+          gh release create "$tag" "${{ steps.jar.outputs.jar }}" \
+            --title "ChestSearch $tag" \
+            --target "$GITHUB_SHA" \
+            $flags \
+            --notes "Client-side container search for Minecraft 1.21.11 (Fabric).
+
+          **Install:** drop \`${{ steps.jar.outputs.name }}\` into \`.minecraft/mods\` together with
+          Fabric Loader 0.18+ for 1.21.11 and Fabric API for 1.21.11. No server installation needed.
+
+          **Default hotkeys:** C — search, [ — storage list, ] — show/hide markers, \\ — clear markers
+          (rebindable under Controls → Key Binds → ChestSearch).
+
+          See README.md in the repository for features, data layout and known limitations."
