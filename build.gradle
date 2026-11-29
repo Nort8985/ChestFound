@@ -40,13 +40,19 @@ dependencies {
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
+// Values are captured at configuration time so the tasks stay compatible with the Gradle
+// configuration cache (referencing `project` inside an execution-time closure is not allowed).
+def resourceExpansions = [
+	"version"          : project.version,
+	"minecraft_version": project.minecraft_version,
+	"loader_version"   : project.loader_version
+]
+
 processResources {
-	inputs.property "version", project.version
+	inputs.properties resourceExpansions
 
 	filesMatching("fabric.mod.json") {
-		expand "version": project.version,
-			"minecraft_version": project.minecraft_version,
-			"loader_version": project.loader_version
+		expand resourceExpansions
 	}
 }
 
@@ -68,9 +74,11 @@ java {
 	targetCompatibility = JavaVersion.toVersion(project.java_version)
 }
 
+def licenseSuffix = project.archives_base_name
+
 jar {
 	from("LICENSE") {
-		rename { "${it}_${project.archives_base_name}" }
+		rename { String fileName -> "${fileName}_${licenseSuffix}" }
 	}
 }
 

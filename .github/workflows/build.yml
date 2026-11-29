@@ -122,5 +122,10 @@ jobs:
           if-no-files-found: warn
 
       - name: Fail when the build failed
-        if: steps.compile.outcome == 'failure' || steps.test.outcome == 'failure' || steps.package.outcome == 'failure'
-        run: exit 1
+        if: always()
+        run: |
+          if [ "${{ steps.compile.outcome }}" != "success" ] ||              [ "${{ steps.test.outcome }}" == "failure" ] ||              [ "${{ steps.package.outcome }}" != "success" ]; then
+            echo "Build failed (compile=${{ steps.compile.outcome }} test=${{ steps.test.outcome }} package=${{ steps.package.outcome }})"
+            exit 1
+          fi
+          echo "Build, tests and packaging succeeded." 
