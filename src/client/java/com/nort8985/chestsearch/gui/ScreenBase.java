@@ -59,11 +59,9 @@ public abstract class ScreenBase extends Screen {
 				right, top + 3, 16, 16, Text.literal("\u2715"), this::close));
 		if (!(this instanceof SettingsScreen)) {
 			addDrawableChild(new com.nort8985.chestsearch.gui.widget.SimpleButton(
-					right - 18, top + 3, 16, 16, Text.literal("\u2699"), () -> {
-						if (minecraft != null) {
-							minecraft.setScreen(new SettingsScreen(parentOrNull()));
-						}
-					}));
+					right - 18, top + 3, 16, 16, Text.literal("\u2699"),
+					() -> net.minecraft.client.MinecraftClient.getInstance()
+							.setScreen(new SettingsScreen(parentOrNull()))));
 		}
 	}
 
