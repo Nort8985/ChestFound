@@ -234,6 +234,14 @@ public class ChestSearchClient implements ClientModInitializer {
 		}
 	}
 
+	/** Opens the storage list window. */
+	public void openStorageList(MinecraftClient client) {
+		if (client.world == null) {
+			return;
+		}
+		client.setScreen(new com.nort8985.chestsearch.gui.StorageListScreen(null));
+	}
+
 	/** Opens the main search window. */
 	public void openSearchScreen(MinecraftClient client) {
 		if (client.world == null) {

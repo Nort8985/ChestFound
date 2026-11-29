@@ -91,6 +91,8 @@ public final class HudOverlay {
 		String coords = (int) Math.floor(targetX) + ", " + (int) Math.floor(waypoint.y()) + ", " + (int) Math.floor(targetZ);
 		context.drawTextWithShadow(client.textRenderer, coords, x + 6, y + 15, Theme.TEXT_SECONDARY);
 
+		// Row 3: hotkey reminders. (Clicking is not possible here: during gameplay the mouse cursor
+		// is locked by the game, so every marker action is also available in the GUI.)
 		String hint = Text.translatable("chestsearch.nav.hint", Keybinds.clearWaypointsKey().getString()).getString();
 		context.drawTextWithShadow(client.textRenderer, hint, x + 6, y + 25, Theme.TEXT_MUTED);
 	}
