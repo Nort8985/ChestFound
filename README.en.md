@@ -265,9 +265,14 @@ The tests cover:
   test and packaging logs) for every green run.
 * **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.3.jar`.
 
-Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.3`) and
-optionally tick `prerelease`. Leaving the tag empty performs a normal build without publishing
-anything.
+Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.4`) and
+optionally tick `prerelease`. An empty tag means a normal build without publishing.
+
+Rebuilding an old release: fill in `source_ref` (a tag or a full SHA) — the code is checked out from it
+and the release is pinned to that same commit. When the commit contains `.github/workflows` files GitHub
+does not let the workflow token create a tag on it, so push the tag first
+(`git push origin <sha>:refs/tags/<tag>`); the step then attaches the release to the existing tag
+(`--verify-tag`).
 
 ## 8. Version history
 
