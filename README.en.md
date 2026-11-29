@@ -18,14 +18,14 @@ you forgot which of the two hundred chests it was in.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.18.0 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into your `mods` folder.
-3. Put `chestsearch-1.0.0.jar` into the same `mods` folder.
+3. Put `chestsearch-1.0.1.jar` (the current version) into the same `mods` folder.
 4. Launch the game. The mod is client-only; servers do not need it and cannot detect it as a
    server-side requirement.
 
 ### Building from source
 
 ```bash
-./gradlew build          # jar in build/libs/chestsearch-1.0.0.jar
+./gradlew build          # jar in build/libs/chestsearch-1.0.1.jar
 ./gradlew test           # unit tests for the database and the search engine
 ```
 
@@ -248,17 +248,27 @@ The tests cover:
 ### Downloading the jar
 
 * **Release page:** `https://github.com/Nort8985/ChestSearch/releases/latest` — the attached
-  `chestsearch-1.0.0.jar` is built from the latest commit by CI and passes the jar verification
-  step. (Releases are cut from the development branch until the first merge into `main`.)
+  `chestsearch-1.0.1.jar` is built from the latest commit by CI and passes the jar verification
+  step. Older versions (`1.0.0`) stay in the release list and are never overwritten.
 * **Actions tab:** the `Build` workflow uploads `chestsearch-artifacts` (the jar plus the compiler,
   test and packaging logs) for every green run.
-* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.0.jar`.
+* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.1.jar`.
 
-Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.0`) and
+Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.1`) and
 optionally tick `prerelease`. Leaving the tag empty performs a normal build without publishing
 anything.
 
-## 8. Testing notes and limits of the verification
+## 8. Version history
+
+Versions only ever go up: every fix gets its own number and its own release (`1.0.1`, `1.0.2`, …).
+Published releases are never overwritten, so the previous version stays downloadable.
+
+| Version | Changes |
+| --- | --- |
+| `1.0.1` | Fixed "the interface disappears": markers are drawn through vanilla `VertexRendering.drawOutline` (line width is a vertex attribute in 1.21.11, not a uniform), and marker rendering, the HUD strip and every window are wrapped in guards so a failure cannot take the whole GUI down. Logs now contain a `Waypoint markers active (...)` line. |
+| `1.0.0` | First release: container indexing, search, search window, storage list and details, markers and HUD strip, hotkeys, database persistence. |
+
+## 9. Testing notes and limits of the verification
 
 * The mod is compiled against Minecraft 1.21.11 and Yarn `1.21.11+build.6` by CI on every push; no
   compiler warnings or errors are suppressed.
@@ -276,6 +286,6 @@ anything.
   and the feature is skipped, instead of throwing inside the frame and taking the whole GUI (including
   the main menu) down with it.
 
-## 9. Licence
+## 10. Licence
 
 CC0-1.0 — see `LICENSE`.
