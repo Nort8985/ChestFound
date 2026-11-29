@@ -139,5 +139,6 @@
   "key.categories.chestsearch.general": "ChestSearch",
   "chestsearch.sort.lastscanned": "Last scanned",
   "chestsearch.nav.shown": "Markers shown",
-  "chestsearch.nav.hidden": "Markers hidden"
+  "chestsearch.nav.hidden": "Markers hidden",
+  "chestsearch.nav.hint": "[%s] clear markers"
 }

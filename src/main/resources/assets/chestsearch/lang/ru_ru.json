@@ -139,5 +139,6 @@
   "key.categories.chestsearch.general": "ChestSearch",
   "chestsearch.sort.lastscanned": "Последнее сканирование",
   "chestsearch.nav.shown": "Метки показаны",
-  "chestsearch.nav.hidden": "Метки скрыты"
+  "chestsearch.nav.hidden": "Метки скрыты",
+  "chestsearch.nav.hint": "[%s] очистить метки"
 }

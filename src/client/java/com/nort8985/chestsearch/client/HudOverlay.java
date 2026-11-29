@@ -1,6 +1,7 @@
 package com.nort8985.chestsearch.client;
 
 import com.nort8985.chestsearch.gui.theme.Theme;
+import com.nort8985.chestsearch.gui.widget.Draw;
 import com.nort8985.chestsearch.navigation.ChestWaypoint;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -9,6 +10,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 /**
@@ -39,6 +41,10 @@ public final class HudOverlay {
 		if (player == null || world == null || client.options.hudHidden) {
 			return;
 		}
+		if (client.currentScreen != null) {
+			// Not while a GUI is open: the strip would shine through every container window.
+			return;
+		}
 		if (!mod.getConfig().config.waypointsEnabled || !mod.getWaypoints().isVisible()) {
 			return;
 		}
@@ -64,30 +70,29 @@ public final class HudOverlay {
 
 		int screenWidth = client.getWindow().getScaledWidth();
 		int screenHeight = client.getWindow().getScaledHeight();
-		int width = 150;
-		int height = 30;
+		int width = 158;
+		int height = 36;
 		int x = screenWidth / 2 - width / 2;
-		int y = screenHeight - 74;
+		int y = screenHeight - 82;
 
+		// Panel with an accent stripe. Three rows: label/distance, coordinates, hint.
 		context.fill(x - 1, y - 1, x + width + 1, y + height + 1, Theme.PANEL_BORDER);
 		context.fill(x, y, x + width, y + height, 0xC0101419);
 		context.fill(x, y, x + 2, y + height, Theme.ACCENT);
 
 		String arrow = arrowFor(relative);
-		context.drawTextWithShadow(client.textRenderer, arrow, x + 6, y + 5, Theme.ACCENT);
-		context.drawTextWithShadow(client.textRenderer, waypoint.getLabel(), x + 20, y + 5, Theme.TEXT_PRIMARY);
+		context.drawTextWithShadow(client.textRenderer, arrow, x + 6, y + 4, Theme.ACCENT);
+		Draw.text(context, client.textRenderer, waypoint.getLabel(), x + 18, y + 4, Theme.TEXT_PRIMARY, width - 66);
 
 		String distanceText = String.format(java.util.Locale.ROOT, "%.0f m", distance);
-		context.drawTextWithShadow(client.textRenderer, distanceText, x + width - 6 - client.textRenderer.getWidth(distanceText),
-				y + 5, Theme.SUCCESS);
+		context.drawTextWithShadow(client.textRenderer, distanceText,
+				x + width - 5 - client.textRenderer.getWidth(distanceText), y + 4, Theme.SUCCESS);
 
 		String coords = (int) Math.floor(targetX) + ", " + (int) Math.floor(waypoint.y()) + ", " + (int) Math.floor(targetZ);
-		context.drawTextWithShadow(client.textRenderer, coords, x + 20, y + 16, Theme.TEXT_SECONDARY);
-		// (the coordinate row shares its line with the clear hint; hint is drawn first so it wins
-		//  when the window is too narrow)
+		context.drawTextWithShadow(client.textRenderer, coords, x + 6, y + 15, Theme.TEXT_SECONDARY);
 
-		String hint = Keybinds.clearWaypointsKey().getString();
-		context.drawTextWithShadow(client.textRenderer, "[" + hint + "] clear", x + 6, y + 16, Theme.TEXT_MUTED);
+		String hint = Text.translatable("chestsearch.nav.hint", Keybinds.clearWaypointsKey().getString()).getString();
+		context.drawTextWithShadow(client.textRenderer, hint, x + 6, y + 25, Theme.TEXT_MUTED);
 	}
 
 	/** One of 8 arrows for the relative bearing. */
