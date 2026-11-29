@@ -26,7 +26,7 @@ class SearchManagerTest {
 
 	@BeforeEach
 	void setUp() {
-		database = new StorageDatabase(WorldIdentifier.singleplayer("unit"));
+		database = new StorageDatabase(WorldIdentifier.singleplayer("/saves/unit", "unit"));
 		ItemNameResolver names = new ItemNameResolver();
 		Map<String, String> ru = new HashMap<>();
 		ru.put("minecraft:diamond", "Алмаз");

@@ -13,10 +13,17 @@ import java.util.Objects;
  * the most specific data the client can observe:
  *
  * <ul>
- *     <li>singleplayer: the save directory name reported by the integrated server;</li>
+ *     <li>singleplayer: the save <em>folder</em> (the full path of the world directory), not the
+ *         display name. The display name can be changed in the world list, and two different worlds
+ *         can easily be called the same thing, so keying on it would silently mix databases or lose
+ *         them on a rename;</li>
  *     <li>multiplayer: the server address (host:port) the client connected to;</li>
  *     <li>fallback: the address reported by the connection, then the world name.</li>
  * </ul>
+ *
+ * <p>Renaming a world keeps its folder, so the index survives a rename. Moving the folder is the one
+ * case that produces a new index; that is intentional, because the client has no other stable handle
+ * on a singleplayer world.
  *
  * <p>The {@link #getFolderName() folder name} is a filesystem safe, deterministic, lowercase hash of
  * the identifier so that no user supplied string can escape the worlds directory or contain
@@ -37,13 +44,37 @@ public final class WorldIdentifier {
 		this.folderName = toFolderName(kind, key);
 	}
 
-	/** Identifier for a singleplayer save. */
-	public static WorldIdentifier singleplayer(String saveName) {
-		String clean = normalize(saveName);
+	/**
+	 * Identifier for a singleplayer save.
+	 *
+	 * @param saveFolder the world directory (absolute or at least the folder name); this is the
+	 *                   stable index, see the class docs
+	 * @param saveName   the display name shown in the world list, used for the UI only
+	 */
+	public static WorldIdentifier singleplayer(String saveFolder, String saveName) {
+		String clean = normalize(saveFolder);
 		if (clean.isEmpty()) {
 			clean = "local_world";
 		}
-		return new WorldIdentifier("sp", saveName != null ? saveName : clean, "sp:" + clean);
+		// Normalise separators so the same folder cannot produce two keys on Windows and Linux.
+		clean = clean.replace('\\', '/');
+		String display = saveName != null && !saveName.isBlank() ? saveName : baseName(clean);
+		return new WorldIdentifier("sp", display, "sp:" + clean);
+	}
+
+	/** Last path segment of a normalised folder, used as a display name fallback. */
+	private static String baseName(String path) {
+		String trimmed = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+		int idx = trimmed.lastIndexOf('/');
+		return idx >= 0 ? trimmed.substring(idx + 1) : trimmed;
+	}
+
+	/**
+	 * Identifier for a save folder when only the folder name is known (no absolute path). It maps to
+	 * the same key shape as {@link #singleplayer} so a later, more precise lookup still matches.
+	 */
+	public static WorldIdentifier singleplayerFolder(String folderName, String saveName) {
+		return singleplayer(folderName, saveName);
 	}
 
 	/** Identifier for a multiplayer server. */
@@ -62,6 +93,19 @@ public final class WorldIdentifier {
 			clean = "unknown_world";
 		}
 		return new WorldIdentifier("fb", hint != null ? hint : clean, "fb:" + clean);
+	}
+
+	/**
+	 * Folder name used by ChestSearch before 1.0.2, where a singleplayer database was keyed by the
+	 * world's display name. Only needed to migrate existing databases; see
+	 * {@code DatabaseManager#importLegacyDatabase}.
+	 */
+	public static String legacySingleplayerFolderName(String displayName) {
+		String clean = normalize(displayName);
+		if (clean.isEmpty()) {
+			clean = "local_world";
+		}
+		return toFolderName("sp", "sp:" + clean);
 	}
 
 	/** Parses a stored identifier back from the JSON database. */

@@ -114,6 +114,9 @@ public final class DatabaseManager {
 	/** Synchronous variant, used by tests and by the import flow. */
 	public LoadOutcome loadBlocking(WorldIdentifier world) {
 		Path file = databaseFile(world);
+		// A migration may move a file that this key already had (e.g. after a folder rename), so
+		// the target path is recomputed from whatever is on disk afterwards.
+		file = importLegacyDatabase(world, file);
 		StorageDatabase database = new StorageDatabase(world);
 		LoadOutcome outcome;
 		if (!Files.exists(file)) {
@@ -146,6 +149,38 @@ public final class DatabaseManager {
 		this.current = outcome.database();
 		this.currentFile = file;
 		return outcome;
+	}
+
+	/**
+	 * One-time migration from the pre-1.0.2 layout.
+	 *
+	 * <p>Before 1.0.2 a singleplayer database was keyed by the world's <em>display name</em>, so its
+	 * folder was derived from it. Now the key is the save folder, which yields a different folder
+	 * name for the same world. Renaming the old directory on first use keeps the player's index
+	 * instead of silently starting from an empty database.
+	 *
+	 * <p>Only runs when the new file is absent, and only for singleplayer worlds. A world renamed in
+	 * the meantime cannot be matched (the old key is gone), which is exactly why the key changed.
+	 */
+	private Path importLegacyDatabase(WorldIdentifier world, Path target) {
+		if (!"sp".equals(world.getKind()) || Files.exists(target)) {
+			return target;
+		}
+		Path legacy = getWorldsDirectory()
+				.resolve(WorldIdentifier.legacySingleplayerFolderName(world.getDisplayName()))
+				.resolve(DATABASE_FILE);
+		if (!Files.exists(legacy)) {
+			return target;
+		}
+		try {
+			Files.createDirectories(target.getParent());
+			Files.move(legacy, target, StandardCopyOption.REPLACE_EXISTING);
+			LOGGER.info("Migrated the database of '{}' from the old name based layout", world.getDisplayName());
+			return target;
+		} catch (IOException e) {
+			LOGGER.warn("Could not migrate the old database {}: {}", legacy, e.toString());
+			return target;
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------

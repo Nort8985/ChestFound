@@ -18,14 +18,14 @@ you forgot which of the two hundred chests it was in.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.18.0 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into your `mods` folder.
-3. Put `chestsearch-1.0.1.jar` (the current version) into the same `mods` folder.
+3. Put `chestsearch-1.0.3.jar` (the current version) into the same `mods` folder.
 4. Launch the game. The mod is client-only; servers do not need it and cannot detect it as a
    server-side requirement.
 
 ### Building from source
 
 ```bash
-./gradlew build          # jar in build/libs/chestsearch-1.0.1.jar
+./gradlew build          # jar in build/libs/chestsearch-1.0.3.jar
 ./gradlew test           # unit tests for the database and the search engine
 ```
 
@@ -116,11 +116,18 @@ never share a database:
 
 | Situation | World key | Folder |
 | --- | --- | --- |
-| Singleplayer | `sp:<save name>` | `worlds/sp_<sanitised name>_<hash>/` |
+| Singleplayer | `sp:<full save folder path>` | `worlds/sp_<sanitised path>_<hash>/` |
 | Multiplayer | `mp:<host:port>` | `worlds/mp_<host>_<hash>/` |
 | Unknown | `fb:<name>` | `worlds/fb_<name>_<hash>/` |
 
-Hash suffixes keep different worlds with the same display name apart. The JSON file stores a format
+The singleplayer key is the **save folder** (`<.minecraft>/saves/<folder>`), not the world name:
+
+* renaming a world in the save list does not change its folder, so the index stays;
+* two worlds with the same name get separate databases, because their folders differ;
+* moving the world folder by hand produces a new key — the client has no other stable handle.
+
+Before 1.0.2 the key was the world name. Such an old database is moved to the new folder automatically
+on the first join (the log line is `Migrated the database of '<world>'`). The JSON file stores a format
 version, the world key and per storage: id, type, block id, coordinates, second half, dimension,
 slot count, item id → count map, first seen and last scan timestamps, scan count.
 
@@ -221,6 +228,10 @@ Design decisions worth knowing:
 * Markers are drawn as vanilla line outlines (no model/shader dependency); "through blocks" rendering
   is limited to what the vanilla line layer allows. Line width is a vertex attribute in 1.21.11, so the
   geometry is handed to vanilla's `VertexRendering.drawOutline` instead of being written by hand.
+* Markers write into an **own** buffer and draw in `BEFORE_DEBUG_RENDER`, the stage Fabric reserves for
+  lines and debug-style content. The world renderer's shared buffer is never written to nor flushed by
+  this mod — doing that is what broke the following GUI pass. Failures in the markers, the HUD strip or
+  the container button are logged at most once every 5 s and disable only that feature.
 * End tables, enchanting tables, horse inventories and other special handlers are not indexed in
   1.21.11 (the detection layer is extensible but those handlers are not classified yet).
 * Localised item names come from the client's language; if a language file is missing a name, the
@@ -248,13 +259,13 @@ The tests cover:
 ### Downloading the jar
 
 * **Release page:** `https://github.com/Nort8985/ChestSearch/releases/latest` — the attached
-  `chestsearch-1.0.1.jar` is built from the latest commit by CI and passes the jar verification
+  `chestsearch-1.0.3.jar` is built from the latest commit by CI and passes the jar verification
   step. Older versions (`1.0.0`) stay in the release list and are never overwritten.
 * **Actions tab:** the `Build` workflow uploads `chestsearch-artifacts` (the jar plus the compiler,
   test and packaging logs) for every green run.
-* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.1.jar`.
+* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.3.jar`.
 
-Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.1`) and
+Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.3`) and
 optionally tick `prerelease`. Leaving the tag empty performs a normal build without publishing
 anything.
 
@@ -265,6 +276,8 @@ Published releases are never overwritten, so the previous version stays download
 
 | Version | Changes |
 | --- | --- |
+| `1.0.3` | The real "the interface disappears" fix: markers no longer write into the world renderer's **shared buffer** or flush it by hand (own buffer, `BEFORE_DEBUG_RENDER`), the "CS" container button and the HUD strip are guarded by a rate-limited `RenderGuard` (at most one log line per 5 s), installing the database on join can no longer take the tick down, and re-entering a world no longer leaves the database empty. |
+| `1.0.2` | The database is keyed by the world's **save folder** instead of its display name: renaming a world no longer loses the index, and two worlds with the same name no longer share one. Existing databases are picked up automatically on the first join. |
 | `1.0.1` | Fixed "the interface disappears": markers are drawn through vanilla `VertexRendering.drawOutline` (line width is a vertex attribute in 1.21.11, not a uniform), and marker rendering, the HUD strip and every window are wrapped in guards so a failure cannot take the whole GUI down. Logs now contain a `Waypoint markers active (...)` line. |
 | `1.0.0` | First release: container indexing, search, search window, storage list and details, markers and HUD strip, hotkeys, database persistence. |
 
