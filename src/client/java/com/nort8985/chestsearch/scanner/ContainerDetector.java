@@ -92,8 +92,16 @@ public final class ContainerDetector {
 			}
 		}
 
-		// 3) Bounded search around the player (only on screen open, never per frame).
+		// 3) Raycast from the player's eyes along the reach like the vanilla interaction does. This
+		//    covers containers opened by a keybind or a mod without an interaction packet of ours.
 		if (candidate == null) {
+			candidate = raycastReach(world, player, screen);
+		}
+
+		// 4) Last resort: the nearest container-looking block within a couple of blocks. Only used
+		//    when the open screen's handler is a container handler, so a barrel behind the player
+		//    cannot be picked up by opening an unrelated screen.
+		if (candidate == null && screen != null && StorageKind.detect(screen.getScreenHandler()).isSupported()) {
 			candidate = guessNearby(world, player);
 		}
 
@@ -107,6 +115,30 @@ public final class ContainerDetector {
 			return null;
 		}
 		return new Detected(candidate, block, state);
+	}
+
+	/**
+	 * Casts a ray from the player's eyes to the end of their block reach, using only data the client
+	 * already has. Returns the first container block hit, or {@code null}.
+	 */
+	private static BlockPos raycastReach(ClientWorld world, ClientPlayerEntity player, HandledScreen<?> screen) {
+		var start = player.getEyePos();
+		var direction = player.getRotationVec(1.0f);
+		BlockPos.Mutable cursor = new BlockPos.Mutable();
+		// One fine pass over the reach distance is enough: a container is at least half a block wide,
+		// so 0.2-block steps cannot slip past a valid target.
+		for (double travelled = 0; travelled <= 5.0; travelled += 0.2) {
+			cursor.set(start.x + direction.x * travelled, start.y + direction.y * travelled,
+					start.z + direction.z * travelled);
+			if (!world.isChunkLoaded(cursor)) {
+				continue;
+			}
+			BlockState state = world.getBlockState(cursor);
+			if (!state.isAir() && isContainerBlock(state.getBlock(), screen)) {
+				return cursor.toImmutable();
+			}
+		}
+		return null;
 	}
 
 	private static BlockPos guessNearby(ClientWorld world, ClientPlayerEntity player) {
