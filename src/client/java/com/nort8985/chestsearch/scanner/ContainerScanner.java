@@ -156,7 +156,6 @@ public final class ContainerScanner {
 		entry.setScanCount(entry.getScanCount() + 1);
 
 		database.put(entry);
-		ChestSearchClient mod = ChestSearchClient.get();
 		mod.markDirty();
 		mod.onContainerScanned(entry);
 	}
