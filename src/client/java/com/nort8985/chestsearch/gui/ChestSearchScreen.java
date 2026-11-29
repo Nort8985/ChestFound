@@ -472,7 +472,6 @@ public class ChestSearchScreen extends ScreenBase {
 		}
 
 		@Override
-		@Override
 		public boolean onRowRightClicked(int index, int mouseX, int mouseY) {
 			List<SearchResult> rows = response.getResults();
 			if (index < 0 || index >= rows.size()) {

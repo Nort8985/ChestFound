@@ -119,7 +119,8 @@ public final class ContainerScanner {
 			}
 		}
 
-		if (!mod.getConfig().config.isScanAllowed(type)) {
+		ChestSearchClient mod = ChestSearchClient.get();
+		if (mod == null || mod.getConfig() == null || !mod.getConfig().config.isScanAllowed(type)) {
 			// This storage type was disabled by the player in config.json.
 			return;
 		}
