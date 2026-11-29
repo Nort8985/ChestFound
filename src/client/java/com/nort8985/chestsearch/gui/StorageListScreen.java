@@ -151,12 +151,12 @@ public class StorageListScreen extends ScreenBase {
 	// ------------------------------------------------------------------------------------------
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void renderWindow(DrawContext context, int mouseX, int mouseY, float delta) {
 		queryContext.newFrame();
 		String world = mod() != null && mod().getCurrentWorld() != null
 				? mod().getCurrentWorld().getDisplayName() : "";
 		drawFrame(context, Text.translatable("chestsearch.storage.title").getString(), world);
-		super.render(context, mouseX, mouseY, delta);
+		renderWidgets(context, mouseX, mouseY, delta);
 
 		ChestSearchClient client = mod();
 		if (client == null || client.getDatabase() == null) {

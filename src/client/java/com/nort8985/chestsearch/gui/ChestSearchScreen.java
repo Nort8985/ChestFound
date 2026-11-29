@@ -249,7 +249,7 @@ public class ChestSearchScreen extends ScreenBase {
 	// ------------------------------------------------------------------------------------------
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void renderWindow(DrawContext context, int mouseX, int mouseY, float delta) {
 		queryContext.newFrame();
 
 		ChestSearchClient client = mod();
@@ -265,7 +265,7 @@ public class ChestSearchScreen extends ScreenBase {
 		}
 
 		// Widgets (field, chips) first, then the list on top of the empty area.
-		super.render(context, mouseX, mouseY, delta);
+		renderWidgets(context, mouseX, mouseY, delta);
 
 		runSearchIfNeeded();
 		drawTotals(context);

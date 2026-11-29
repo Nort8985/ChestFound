@@ -23,12 +23,31 @@ import net.minecraft.util.Identifier;
  */
 public final class HudOverlay {
 	private static final Identifier ID = Identifier.of("chestsearch", "waypoint_hud");
+	/** Counts failures so the error is logged once instead of every frame. */
+	private static int failures;
 
 	private HudOverlay() {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID, HudOverlay::render);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID, HudOverlay::renderSafely);
+	}
+
+	/**
+	 * Never lets an exception escape into the HUD renderer.
+	 *
+	 * <p>A throw inside a HUD element aborts the rest of the GUI pass, which makes the whole
+	 * interface (hotbar, chat, any open screen) disappear. The strip is decoration, so a failure
+	 * must degrade to "no strip" and stay logged instead of breaking the frame.
+	 */
+	private static void renderSafely(DrawContext context, RenderTickCounter tickCounter) {
+		try {
+			render(context, tickCounter);
+		} catch (RuntimeException | LinkageError e) {
+			if (failures++ < 1) {
+				ChestSearchClient.LOGGER.error("Waypoint HUD strip failed and is skipped", e);
+			}
+		}
 	}
 
 	private static void render(DrawContext context, RenderTickCounter tickCounter) {

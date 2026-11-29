@@ -218,8 +218,9 @@ Design decisions worth knowing:
   time and marks entries whose chunk is not loaded as unverifiable.
 * The index is built per world/server. Containers in other dimensions are stored and searchable, but
   their blocks are never queried — only their recorded contents are shown.
-* Markers are drawn with simple lines (no model/shader dependency); "through blocks" rendering is
-  limited to what the vanilla line layer allows.
+* Markers are drawn as vanilla line outlines (no model/shader dependency); "through blocks" rendering
+  is limited to what the vanilla line layer allows. Line width is a vertex attribute in 1.21.11, so the
+  geometry is handed to vanilla's `VertexRendering.drawOutline` instead of being written by hand.
 * End tables, enchanting tables, horse inventories and other special handlers are not indexed in
   1.21.11 (the detection layer is extensible but those handlers are not classified yet).
 * Localised item names come from the client's language; if a language file is missing a name, the
@@ -267,6 +268,13 @@ anything.
   mappings (every method, field and mixin target is resolution-checked by the compiler, and the
   packaged mixin is inspected for remapped shadow fields). In-game smoke testing is the remaining
   manual step.
+* The "disappearing interface" fix is verified by compilation and by reading the 1.21.11 API, not by an
+  in-game run (there is no Minecraft client in this environment). What to check in a live client:
+  markers render, the HUD strip shows, windows open and close, and `logs/latest.log` contains
+  `Waypoint markers active (...)`, which proves the marker code actually ran.
+* Markers, the HUD strip and every ChestSearch window are wrapped in guards: a failure is logged once
+  and the feature is skipped, instead of throwing inside the frame and taking the whole GUI (including
+  the main menu) down with it.
 
 ## 9. Licence
 
