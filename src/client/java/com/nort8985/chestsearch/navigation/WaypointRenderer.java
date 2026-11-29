@@ -46,6 +46,8 @@ public final class WaypointRenderer {
 	/** Set after a failure so a broken frame is never retried in a tight loop. */
 	private static boolean disabledAfterError;
 	private static int loggedErrors;
+	/** Whether the "markers are being drawn" line has been logged in this session. */
+	private static boolean loggedFirstFrame;
 
 	private WaypointRenderer() {
 	}
@@ -110,6 +112,14 @@ public final class WaypointRenderer {
 
 		RenderLayer layer = RenderLayers.lines();
 		int maxDistance = mod.getConfig().config.waypointMaxDistance;
+
+		// One line at the start of rendering is worth a lot when a log has to be read later: it
+		// tells whether the marker code ran at all in a session where the interface broke.
+		if (!loggedFirstFrame) {
+			loggedFirstFrame = true;
+			ChestSearchClient.LOGGER.info("Waypoint markers active ({} in {}), drawing through {}",
+					waypoints.size(), dimension, layer);
+		}
 
 		matrices.push();
 		try {
