@@ -122,6 +122,30 @@ jobs:
             echo '```'
             grep -hE "Test.*(PASSED|FAILED)|tests completed|BUILD (FAILED|SUCCESSFUL)" test.log 2>/dev/null | head -60 || true
             echo '```'
+            echo ""
+            echo "### Packaged jar"
+            echo '```'
+            for jar in build/libs/*.jar; do
+              [ -e "$jar" ] || continue
+              echo "== $jar ($(stat -c%s "$jar") bytes)"
+              echo "classes: $(unzip -l "$jar" | grep -c '\.class$')  entries: $(unzip -l "$jar" | tail -1)"
+              unzip -l "$jar" | awk '{print $4}' | grep -E '\.(class|json)$|refmap' | sort | head -40
+            done
+            echo '```'
+            echo ""
+            echo "### Mixin config inside the jar"
+            echo '```'
+            for jar in build/libs/*.jar; do
+              [ -e "$jar" ] || continue
+              unzip -p "$jar" chestsearch.client.mixins.json 2>/dev/null || echo "missing mixin config!"
+              echo
+            done
+            echo '```'
+            echo ""
+            echo "### Unit test results"
+            echo '```'
+            find build/test-results -name '*.xml' -exec sh -c 'grep -ho "tests=\"[0-9]*\" skipped=\"[0-9]*\" failures=\"[0-9]*\" errors=\"[0-9]*\"" "$1" | head -1 | sed "s|^|$(basename "$1"): |"' _ {} \; 2>/dev/null | head -30 || true
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts
@@ -136,6 +160,39 @@ jobs:
             package.log
             diagnostics.txt
           if-no-files-found: warn
+
+      - name: Verify packaged jar
+        id: verify
+        continue-on-error: true
+        if: always()
+        run: |
+          set -e
+          jars=(build/libs/*.jar)
+          if [ ! -e "${jars[0]}" ]; then
+            echo "No jar was produced"
+            exit 1
+          fi
+          jar="${jars[0]}"
+          echo "Inspecting $jar"
+          for required in \
+              fabric.mod.json \
+              chestsearch.client.mixins.json \
+              assets/chestsearch/lang/en_us.json \
+              assets/chestsearch/lang/ru_ru.json \
+              com/nort8985/chestsearch/client/ChestSearchClient.class \
+              com/nort8985/chestsearch/gui/ChestSearchScreen.class \
+              com/nort8985/chestsearch/mixin/HandledScreenMixin.class \
+              com/nort8985/chestsearch/scanner/ContainerScanner.class \
+              com/nort8985/chestsearch/database/DatabaseManager.class; do
+            if unzip -l "$jar" | grep -q " $required\$"; then
+              echo "  ok: $required"
+            else
+              echo "missing $required"
+              exit 1
+            fi
+          done
+          echo "Refmap present: $(unzip -l "$jar" | grep -c refmap || true)"
+          unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Fail when the build failed
         if: always()
