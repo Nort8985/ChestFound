@@ -222,7 +222,10 @@ jobs:
           unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Publish release
-        if: ${{ github.event_name == 'workflow_dispatch' && steps.verify.outcome == 'success' }}
+        # Deliberately not gated on event/input expressions: for runs from a feature branch GitHub can
+        # evaluate `if` against the base branch version of this file, which would silently skip the
+        # step. The step itself decides whether a release was requested.
+        if: ${{ steps.verify.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag }}
