@@ -1,15 +1,275 @@
 package com.nort8985.chestsearch.client;
 
+import com.nort8985.chestsearch.config.ChestSearchConfig;
+import com.nort8985.chestsearch.config.ConfigManager;
+import com.nort8985.chestsearch.data.ChestData;
+import com.nort8985.chestsearch.data.WorldIdentifier;
+import com.nort8985.chestsearch.database.DatabaseManager;
+import com.nort8985.chestsearch.database.StorageDatabase;
+import com.nort8985.chestsearch.gui.ChestSearchScreen;
+import com.nort8985.chestsearch.navigation.WaypointManager;
+import com.nort8985.chestsearch.scanner.ContainerScanner;
+import com.nort8985.chestsearch.search.ItemNameResolver;
+import com.nort8985.chestsearch.search.SearchManager;
+import com.nort8985.chestsearch.util.ItemNameProviderImpl;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ServerInfo;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
+
+/**
+ * Client entrypoint and central service locator of ChestSearch.
+ *
+ * <p>Owns the long lived objects (config, database, scanner, search engine, waypoints) and wires
+ * the Fabric lifecycle events. Screens and renderers access them through {@link #get()} so no
+ * static mutable singletons are scattered around the code base.
+ */
 public class ChestSearchClient implements ClientModInitializer {
 	public static final String MOD_ID = "chestsearch";
 	public static final Logger LOGGER = LoggerFactory.getLogger("ChestSearch");
 
+	private static ChestSearchClient instance;
+
+	private ConfigManager configManager;
+	private DatabaseManager databaseManager;
+	private ItemNameResolver nameResolver;
+	private SearchManager searchManager;
+	private WaypointManager waypointManager;
+	private ContainerScanner scanner;
+
+	private volatile StorageDatabase database;
+	private volatile ContainerScanner activeScanner;
+	private volatile WorldIdentifier currentWorld;
+	private String lastDimension = "minecraft:overworld";
+	private int autosaveTicker;
+	private int revisionAtLastSave = -1;
+	private long lastAutosaveRequest;
+
+	public static ChestSearchClient get() {
+		return instance;
+	}
+
 	@Override
 	public void onInitializeClient() {
-		LOGGER.info("ChestSearch bootstrap");
+		instance = this;
+		MinecraftClient client = MinecraftClient.getInstance();
+		Path configDir = client.runDirectory.toPath().resolve("config");
+
+		configManager = new ConfigManager(configDir);
+		ChestSearchConfig config = configManager.load();
+		LOGGER.info("ChestSearch {} starting (config: {})", MOD_ID, configManager.getFile());
+
+		databaseManager = new DatabaseManager(configDir);
+		nameResolver = new ItemNameResolver();
+		nameResolver.setProvider(new ItemNameProviderImpl());
+		searchManager = new SearchManager(nameResolver);
+		waypointManager = new WaypointManager();
+
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> onJoinWorld(mc, handler));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> onLeaveWorld());
+		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> shutdown());
+
+		Keybinds.register(this);
+		HudOverlay.register();
+		WaypointRenderer.register();
+
+		LOGGER.info("ChestSearch initialized");
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// World lifecycle
+	// ------------------------------------------------------------------------------------------
+
+	private void onJoinWorld(MinecraftClient client, net.minecraft.client.network.ClientPlayNetworkHandler handler) {
+		if (client.world == null) {
+			return;
+		}
+		WorldIdentifier world = resolveWorld(client, handler);
+		currentWorld = world;
+		lastDimension = dimensionOf(client.world);
+
+		databaseManager.load(world).thenAccept(outcome -> client.execute(() -> {
+			database = outcome.database();
+			activeScanner = new ContainerScanner(database);
+			revisionAtLastSave = (int) database.getRevision();
+			if (outcome.isProblem()) {
+				LOGGER.warn("Database for {} loaded with problems: {}", world, outcome.message());
+			}
+			LOGGER.info("Loaded {} storages for {} [{}]", database.size(), world.getDisplayName(), outcome.status());
+		}));
+	}
+
+	private void onLeaveWorld() {
+		StorageDatabase db = database;
+		if (db != null) {
+			databaseManager.saveAsync();
+		}
+		database = null;
+		activeScanner = null;
+		currentWorld = null;
+		waypointManager.clear();
+		nameResolver.clear();
+	}
+
+	/** Resolves the world identity from singleplayer save name or server address. */
+	public static WorldIdentifier resolveWorld(MinecraftClient client,
+			net.minecraft.client.network.ClientPlayNetworkHandler handler) {
+		ServerInfo serverInfo = client.getCurrentServerEntry();
+		if (client.isInSingleplayer()) {
+			String saveName = null;
+			if (client.getServer() != null && client.getServer().getSaveProperties() != null) {
+				saveName = client.getServer().getSaveProperties().getLevelName();
+			}
+			if (saveName == null && serverInfo != null) {
+				// In singleplayer the server entry name is the save folder.
+				saveName = serverInfo.name;
+			}
+			if (saveName != null) {
+				return WorldIdentifier.singleplayer(saveName);
+			}
+			return WorldIdentifier.fallback("singleplayer");
+		}
+		if (serverInfo != null && serverInfo.address != null && !serverInfo.address.isBlank()) {
+			return WorldIdentifier.multiplayer(serverInfo.address);
+		}
+		if (handler != null && handler.getConnection() != null) {
+			return WorldIdentifier.multiplayer(handler.getConnection().getAddress().toString());
+		}
+		return WorldIdentifier.fallback("server");
+	}
+
+	private static String dimensionOf(World world) {
+		RegistryKey<World> key = world.getRegistryKey();
+		return key.getValue().toString();
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Tick
+	// ------------------------------------------------------------------------------------------
+
+	private void onEndTick(MinecraftClient client) {
+		if (client.world == null || client.player == null) {
+			return;
+		}
+		String dimension = dimensionOf(client.world);
+		if (!dimension.equals(lastDimension)) {
+			lastDimension = dimension;
+			// Distance and load-state caches depend on the dimension.
+			if (searchManager != null) {
+				searchManager.invalidateNames();
+			}
+		}
+
+		ContainerScanner active = activeScanner;
+		if (active != null) {
+			try {
+				active.tick(client);
+			} catch (RuntimeException e) {
+				LOGGER.error("Container scan failed", e);
+			}
+		}
+
+		Keybinds.handleTick(client, this);
+		tickAutosave();
+	}
+
+	private void tickAutosave() {
+		StorageDatabase db = database;
+		ChestSearchConfig config = getConfig().config;
+		if (db == null || !config.autoSave) {
+			return;
+		}
+		if (db.getRevision() == revisionAtLastSave) {
+			return;
+		}
+		autosaveTicker++;
+		long delayTicks = Math.max(20L, (long) config.autoSaveDelaySeconds * 20L);
+		long now = System.currentTimeMillis();
+		if (autosaveTicker >= delayTicks && now - lastAutosaveRequest > 1000) {
+			autosaveTicker = 0;
+			lastAutosaveRequest = now;
+			revisionAtLastSave = (int) db.getRevision();
+			databaseManager.saveAsync();
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Events from the scanner / GUI
+	// ------------------------------------------------------------------------------------------
+
+	/** Called after a container was stored; refreshes markers and (optionally) the open screen. */
+	public void onContainerScanned(ChestData entry) {
+		WaypointManager manager = waypointManager;
+		if (manager != null && !manager.all().isEmpty()) {
+			manager.refresh(database == null ? java.util.List.of() : database.snapshot(), true);
+		}
+	}
+
+	/** Opens the main search window. */
+	public void openSearchScreen(MinecraftClient client) {
+		if (client.world == null) {
+			return;
+		}
+		client.setScreen(new ChestSearchScreen());
+	}
+
+	public void shutdown() {
+		if (databaseManager != null) {
+			databaseManager.shutdown();
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Accessors
+	// ------------------------------------------------------------------------------------------
+
+	public ConfigManager getConfig() {
+		return configManager;
+	}
+
+	public DatabaseManager getDatabaseManager() {
+		return databaseManager;
+	}
+
+	public StorageDatabase getDatabase() {
+		return database;
+	}
+
+	public SearchManager getSearchManager() {
+		return searchManager;
+	}
+
+	public ItemNameResolver getNameResolver() {
+		return nameResolver;
+	}
+
+	public WaypointManager getWaypoints() {
+		return waypointManager;
+	}
+
+	public ContainerScanner getScanner() {
+		return activeScanner;
+	}
+
+	public WorldIdentifier getCurrentWorld() {
+		return currentWorld;
+	}
+
+	/** Saves the current database immediately (used when the GUI changes it). */
+	public void requestSave() {
+		StorageDatabase db = database;
+		if (db != null) {
+			revisionAtLastSave = (int) db.getRevision();
+		}
+		databaseManager.saveAsync();
 	}
 }
