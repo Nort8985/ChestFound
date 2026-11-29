@@ -49,6 +49,11 @@ public class ChestSearchClient implements ClientModInitializer {
 	private volatile StorageDatabase database;
 	private volatile ContainerScanner activeScanner;
 	private volatile WorldIdentifier currentWorld;
+	/**
+	 * Incremented for every join/leave. A load that finishes after the world already changed must not
+	 * install its database over the new world's data, so callbacks compare against this token.
+	 */
+	private volatile int worldGeneration;
 	private String lastDimension = "minecraft:overworld";
 	private int autosaveTicker;
 	/** Set when the database changed since the last save was *requested*. */
@@ -98,8 +103,14 @@ public class ChestSearchClient implements ClientModInitializer {
 		WorldIdentifier world = resolveWorld(client, handler);
 		currentWorld = world;
 		lastDimension = dimensionOf(client.world);
+		int generation = ++worldGeneration;
 
 		databaseManager.load(world).thenAccept(outcome -> client.execute(() -> {
+			if (generation != worldGeneration) {
+				// The player left the world (or switched to another one) while the file was loading.
+				LOGGER.debug("Discarding stale database load for {}", world);
+				return;
+			}
 			database = outcome.database();
 			activeScanner = new ContainerScanner(database);
 			savePending = false;
@@ -111,6 +122,7 @@ public class ChestSearchClient implements ClientModInitializer {
 	}
 
 	private void onLeaveWorld() {
+		worldGeneration++;
 		if (database != null && savePending) {
 			// Write before the world reference is dropped: switching servers quickly must not lose
 			// the containers the player just opened.

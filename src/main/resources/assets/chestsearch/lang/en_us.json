@@ -141,5 +141,6 @@
   "chestsearch.nav.hidden": "Markers hidden",
   "chestsearch.nav.hint": "[%s] clear markers",
   "chestsearch.settings.labels": "Marker labels",
-  "chestsearch.settings.rememberSize": "Remember window size"
+  "chestsearch.settings.rememberSize": "Remember window size",
+  "chestsearch.search.handEmpty": "Hold an item to search for its contents"
 }

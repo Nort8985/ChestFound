@@ -131,6 +131,13 @@ public class ChestSearchScreen extends ScreenBase {
 					MinecraftClient.getInstance().setScreen(new StorageListScreen(this));
 				}));
 
+		addDrawableChild(new SimpleButton(left + 8, top + panelHeight - 17, 58, 14,
+				Text.translatable("chestsearch.button.nearby"), () -> {
+					if (!searchNearby()) {
+						showToast(Text.translatable("chestsearch.search.handEmpty").getString());
+					}
+				}));
+
 		int filterY = fieldY + SEARCH_HEIGHT + 4;
 		int chipX = contentLeft;
 		for (FilterChip chip : filterChips()) {

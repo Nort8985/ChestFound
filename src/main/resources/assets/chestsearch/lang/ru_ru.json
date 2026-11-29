@@ -141,5 +141,6 @@
   "chestsearch.nav.hidden": "Метки скрыты",
   "chestsearch.nav.hint": "[%s] очистить метки",
   "chestsearch.settings.labels": "Подписи метки",
-  "chestsearch.settings.rememberSize": "Запоминать размер окна"
+  "chestsearch.settings.rememberSize": "Запоминать размер окна",
+  "chestsearch.search.handEmpty": "Возьмите предмет в руку, чтобы найти его"
 }

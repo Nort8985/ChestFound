@@ -96,7 +96,8 @@ public final class WaypointRenderer {
 				int blockX = (int) Math.floor(waypoint.x());
 				int blockZ = (int) Math.floor(waypoint.z());
 				if (!world.isChunkLoaded(blockX, blockZ)) {
-					// Never draw markers for chunks the client does not have.
+					// Never draw markers for chunks the client does not have, and never show them as
+					// "tracked" either: the strip would claim a location the game cannot confirm.
 					continue;
 				}
 				drawMarker(buffer, matrix, waypoint, camera);
