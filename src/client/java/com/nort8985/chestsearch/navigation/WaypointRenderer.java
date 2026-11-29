@@ -65,10 +65,11 @@ public final class WaypointRenderer {
 			return;
 		}
 
+		// The camera position from the render state is the authoritative value for this frame; the
+		// camera object itself is not part of the 1.21.11 world render context.
 		Vec3d camera = context.worldState() != null && context.worldState().cameraRenderState != null
 				? context.worldState().cameraRenderState.pos
-				: new Vec3d(client.gameRenderer.getCamera().getPos().x, client.gameRenderer.getCamera().getPos().y,
-						client.gameRenderer.getCamera().getPos().z);
+				: player.getEyePos();
 
 		MatrixStack matrices = context.matrices();
 		VertexConsumerProvider consumers = context.consumers();
@@ -81,8 +82,7 @@ public final class WaypointRenderer {
 
 		matrices.push();
 		try {
-			MatrixStack.Entry entry = matrices.peek();
-			Matrix4f matrix = entry.getPositionMatrix();
+			Matrix4f matrix = matrices.peek().getPositionMatrix();
 			VertexConsumer buffer = consumers.getBuffer(layer);
 
 			for (ChestWaypoint waypoint : waypoints) {

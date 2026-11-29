@@ -45,34 +45,42 @@ jobs:
         if: always()
         run: |
           python3 - <<'PY'
-          import os, re, sys, glob
+          import os, re
 
           def esc(s):
-              s = s.replace('%', '%25').replace('\r', '')
-              s = s.replace('\n', '%0A').replace('\r', '')
-              # escape workflow-command delimiters
-              return s
+              return s.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
 
           problems = []
           for log in ("compile.log", "test.log", "package.log"):
               if not os.path.exists(log):
                   continue
-              text = open(log, errors="replace").read()
-              # Java compiler diagnostics in --console=plain format:
+              lines = open(log, errors="replace").read().splitlines()
+              # Java diagnostics in --console=plain format:
               #   /path/File.java:123: error: message
-              for m in re.finditer(r"^(/[^\n:]+\.java:\d+): (error|warning): (.+)$", text, re.M):
-                  problems.append((m.group(1), m.group(2), m.group(3).strip()))
-              # Gradle "What went wrong" blocks
+              #     followed by the offending source line, a caret and a "symbol:" detail block.
+              for i, line in enumerate(lines):
+                  m = re.match(r"^(/[^:]+)\.java:(\d+): (error|warning): (.+)$", line)
+                  if not m:
+                      continue
+                  path, lineno, level, msg = m.group(1), m.group(2), m.group(3), m.group(4).strip()
+                  detail = []
+                  for follow in lines[i + 1:i + 7]:
+                      stripped = follow.strip()
+                      if not stripped or set(stripped) <= set("^ "):
+                          continue
+                      if re.match(r"^(/|\.java)", stripped) or stripped.startswith("Note:"):
+                          break
+                      detail.append(stripped)
+                  if detail:
+                      msg = msg + " >> " + " | ".join(detail[:4])
+                  problems.append((f"{path}.java:{lineno}", level, msg))
+              text = "\n".join(lines)
               for m in re.finditer(r"^\* What went wrong:\n(.+)$", text, re.M):
                   problems.append(("gradle", "error", m.group(1).strip()))
-              for m in re.finditer(r"^> (.+)$", text, re.M):
-                  problems.append(("gt", "error", m.group(1).strip()[:600]))
               for m in re.finditer(r"^Caused by: (.+)$", text, re.M):
-                  problems.append(("causedby", "error", m.group(1).strip()[:600]))
+                  problems.append(("causedby", "error", m.group(1).strip()))
               for m in re.finditer(r"^(FAILURE: .+)$", text, re.M):
                   problems.append(("gradle", "error", m.group(1).strip()))
-              for m in re.finditer(r"^(.+\.java:\d+): error: (.+)$", text, re.M):
-                  problems.append((m.group(1), "error", m.group(2).strip()))
 
           seen = set()
           uniq = []
@@ -84,28 +92,14 @@ jobs:
               uniq.append(p)
 
           print(f"Found {len(uniq)} diagnostics")
-          limit = 40
           if not uniq:
               print("::warning::No Java diagnostics parsed - check the full log in the artifact.")
-          for path, level, msg in uniq[:limit]:
-              if path == "gradle":
-                  print(f"::{level}::{esc(msg)[:3500]}")
-              elif path in ("causedby", "gt"):
-                  print(f"::error ::{esc(msg)[:3500]}")
+          for path, level, msg in uniq[:45]:
+              payload = esc(msg)[:6500]
+              if path in ("gradle", "causedby"):
+                  print(f"::error::{payload}")
               else:
-                  print(f"::{level} file={path}::{esc(msg)[:3500]}")
-
-          # also dump a compact summary of unresolved symbols
-          unresolved = {p[2] for p in uniq if 'cannot find symbol' in p[2] or 'cannot resolve' in p[2].lower()}
-          for u in sorted(unresolved)[:10]:
-              print(f"::error::{esc(u)[:3500]}")
-          if len(uniq) > limit:
-              print(f"::warning::Only the first {limit} diagnostics are shown.")
-
-          # keep a trimmed copy for artifact upload
-          with open("diagnostics.txt", "w") as fh:
-              for path, level, msg in uniq:
-                  fh.write(f"{path}: {level}: {msg}\n")
+                  print(f"::{level} file={path}::{payload}")
           PY
 
       - name: Summarise diagnostics

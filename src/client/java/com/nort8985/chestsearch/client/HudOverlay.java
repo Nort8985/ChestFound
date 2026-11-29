@@ -4,7 +4,7 @@ import com.nort8985.chestsearch.gui.theme.Theme;
 import com.nort8985.chestsearch.navigation.ChestWaypoint;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -28,7 +28,7 @@ public final class HudOverlay {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID, HudOverlay::render);
 	}
 
-	private static void render(DrawContext context, DeltaTracker tickCounter) {
+	private static void render(DrawContext context, RenderTickCounter tickCounter) {
 		ChestSearchClient mod = ChestSearchClient.get();
 		if (mod == null) {
 			return;

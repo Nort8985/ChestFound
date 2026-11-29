@@ -17,7 +17,8 @@ import org.lwjgl.glfw.GLFW;
  * under the "ChestSearch" category.
  */
 public final class Keybinds {
-	public static final String CATEGORY = "key.categories.chestsearch";
+	public static final String CATEGORY_KEY = "key.categories.chestsearch";
+	private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(CATEGORY_KEY);
 
 	private static KeyBinding openSearch;
 	private static KeyBinding openStorages;
