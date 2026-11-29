@@ -88,7 +88,13 @@ chests, dimension, last scan time and a delete/rescan/marker action. Click an it
 ### Markers (waypoints)
 
 Selected storages get a marker above them, centred between the halves of a double chest. Markers
-show the direction and distance in the HUD strip under the crosshair and on the marker label.
+show the direction and distance in the HUD strip above the hotbar and on the marker label.
+
+The strip arrow is screen-relative: it points up when the chest is straight ahead, right when it is
+to your right, and down when it is behind you. The conversion from world coordinates and your yaw
+lives in `navigation.DirectionHelper` and is covered by unit tests (see below), because a sign error
+there silently mirrors the arrow left/right, which is hard to notice and easy to get wrong.
+
 Markers are only drawn for the current dimension and only for chunks that are currently loaded;
 they never modify the world.
 
@@ -169,6 +175,10 @@ Design decisions worth knowing:
   halves of a double chest, so opening the left or the right half updates the same entry.
 * **Virtualised lists.** Only visible rows are rendered and hit-tested, so a database with tens of
   thousands of containers scrolls at full frame rate.
+* **Compass maths is testable.** The HUD arrow uses `navigation.DirectionHelper`, a plain-Java
+  conversion (`bearing = atan2(-dx, dz)`, `relative = bearing - yaw`, sector = `round(angle / 45)`).
+  It is unit tested against an independent camera-basis model, because the sign of the yaw is easy
+  to get wrong and the symptom (arrow mirrored left/right) is only visible in game.
 * **Client-thread only game access.** Chunk load state and distances are read through
   `ClientQueryContext` on the client thread; the IO thread only sees plain data objects.
 
@@ -220,7 +230,7 @@ jar itself** (the mod metadata, the mixin config, the language files, the entryp
 fact that the mixin's `@Shadow` fields were remapped to intermediary names). A build only counts as
 green when all of that passes.
 
-Current status: **compile ✔ · 24 unit tests ✔ · jar verification ✔** (CI run linked from the
+Current status: **compile ✔ · 36 unit tests ✔ · jar verification ✔** (CI run linked from the
 repository's Actions tab).
 
 The tests cover:
@@ -229,6 +239,7 @@ The tests cover:
 | --- | --- |
 | `DatabaseSerializerTest` | JSON round-trip, world header, corrupt input, unknown/invalid entries |
 | `StorageDatabaseTest` | position index, de-duplication of both double-chest halves, updates, removal, revision counter |
+| `DirectionHelperTest` / `DirectionHelperReferenceTest` | compass convention for all four view directions, exhaustive cross-check against a camera-basis reference, sector sweep, normalisation and same-position guards |
 | `SearchManagerTest` | English name, Russian name and prefix, item id and partial id, modded items, multi-word queries, aggregation, loaded-chunk filter, type filter, sort by count, response caching, empty query, ender chest exclusion |
 
 ### Downloading the jar
