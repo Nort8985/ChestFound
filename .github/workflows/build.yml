@@ -259,12 +259,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag }}
           PRERELEASE: ${{ inputs.prerelease }}
-          # The commit the jar was actually built from, which is what the release must point at.
-          BUILD_SHA: ${{ github.sha }}
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -e
-          echo "tag='$TAG' prerelease='$PRERELEASE' sha=$GITHUB_SHA build_sha=$BUILD_SHA"
+          # The commit the jar was actually built from. `github.sha` is the ref the dispatch started
+          # from, which is *not* the checked out commit when `source_ref` is used — the release has
+          # to point at the code inside the jar, so it is read from the worktree.
+          BUILD_SHA=$(git rev-parse HEAD)
+          echo "tag='$TAG' prerelease='$PRERELEASE' dispatched_sha=$GITHUB_SHA build_sha=$BUILD_SHA"
           if [ -z "$TAG" ]; then
             echo "No release tag given; skipping the release."
             exit 0
