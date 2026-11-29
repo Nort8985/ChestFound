@@ -137,5 +137,7 @@
   "chestsearch.label.page": "%s / %s",
   "chestsearch.settings.loading": "Загрузка базы данных…",
   "key.categories.chestsearch.general": "ChestSearch",
-  "chestsearch.sort.lastscanned": "Последнее сканирование"
+  "chestsearch.sort.lastscanned": "Последнее сканирование",
+  "chestsearch.nav.shown": "Метки показаны",
+  "chestsearch.nav.hidden": "Метки скрыты"
 }

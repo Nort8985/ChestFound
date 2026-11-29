@@ -51,7 +51,8 @@ public class ChestSearchClient implements ClientModInitializer {
 	private volatile WorldIdentifier currentWorld;
 	private String lastDimension = "minecraft:overworld";
 	private int autosaveTicker;
-	private int revisionAtLastSave = -1;
+	/** Set when the database changed since the last save was *requested*. */
+	private volatile boolean savePending;
 	private long lastAutosaveRequest;
 
 	public static ChestSearchClient get() {
@@ -101,7 +102,7 @@ public class ChestSearchClient implements ClientModInitializer {
 		databaseManager.load(world).thenAccept(outcome -> client.execute(() -> {
 			database = outcome.database();
 			activeScanner = new ContainerScanner(database);
-			revisionAtLastSave = (int) database.getRevision();
+			savePending = false;
 			if (outcome.isProblem()) {
 				LOGGER.warn("Database for {} loaded with problems: {}", world, outcome.message());
 			}
@@ -110,9 +111,11 @@ public class ChestSearchClient implements ClientModInitializer {
 	}
 
 	private void onLeaveWorld() {
-		StorageDatabase db = database;
-		if (db != null) {
-			databaseManager.saveAsync();
+		if (database != null && savePending) {
+			// Write before the world reference is dropped: switching servers quickly must not lose
+			// the containers the player just opened.
+			databaseManager.saveNow();
+			savePending = false;
 		}
 		database = null;
 		activeScanner = null;
@@ -189,7 +192,7 @@ public class ChestSearchClient implements ClientModInitializer {
 		if (db == null || !config.autoSave) {
 			return;
 		}
-		if (db.getRevision() == revisionAtLastSave) {
+		if (!savePending) {
 			return;
 		}
 		autosaveTicker++;
@@ -198,7 +201,7 @@ public class ChestSearchClient implements ClientModInitializer {
 		if (autosaveTicker >= delayTicks && now - lastAutosaveRequest > 1000) {
 			autosaveTicker = 0;
 			lastAutosaveRequest = now;
-			revisionAtLastSave = (int) db.getRevision();
+			savePending = false;
 			databaseManager.saveAsync();
 		}
 	}
@@ -206,6 +209,10 @@ public class ChestSearchClient implements ClientModInitializer {
 	// ------------------------------------------------------------------------------------------
 	// Events from the scanner / GUI
 	// ------------------------------------------------------------------------------------------
+
+	public void markDirty() {
+		savePending = true;
+	}
 
 	/** Called after a container was stored; refreshes markers and (optionally) the open screen. */
 	public void onContainerScanned(ChestData entry) {
@@ -225,6 +232,11 @@ public class ChestSearchClient implements ClientModInitializer {
 
 	public void shutdown() {
 		if (databaseManager != null) {
+			// Never lose the last few scans because the game is closing.
+			if (savePending) {
+				databaseManager.saveNow();
+				savePending = false;
+			}
 			databaseManager.shutdown();
 		}
 	}
@@ -267,10 +279,9 @@ public class ChestSearchClient implements ClientModInitializer {
 
 	/** Saves the current database immediately (used when the GUI changes it). */
 	public void requestSave() {
-		StorageDatabase db = database;
-		if (db != null) {
-			revisionAtLastSave = (int) db.getRevision();
+		savePending = false;
+		if (databaseManager != null) {
+			databaseManager.saveAsync();
 		}
-		databaseManager.saveAsync();
 	}
 }

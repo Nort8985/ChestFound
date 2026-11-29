@@ -42,21 +42,28 @@ public final class Keybinds {
 	}
 
 	public static void handleTick(MinecraftClient client, ChestSearchClient mod) {
-		if (client.currentScreen != null) {
-			// Hotkeys must not steal keys from text fields or other screens.
+		if (client.player == null) {
 			return;
 		}
+		// Opening the mod's own windows always works, also from a container window (where the
+		// player is standing in front of the storage). The world-level toggles below are only
+		// handled when no screen is open, so they never steal keys from text fields.
 		if (openSearch != null && openSearch.wasPressed()) {
 			mod.openSearchScreen(client);
+			return;
 		}
 		if (openStorages != null && openStorages.wasPressed()) {
 			client.setScreen(new StorageListScreen(null));
+			return;
+		}
+		if (client.currentScreen != null) {
+			return;
 		}
 		if (toggleWaypoints != null && toggleWaypoints.wasPressed()) {
 			boolean visible = mod.getWaypoints().toggleVisible();
 			client.player.sendMessage(Text.translatable(visible
-					? "chestsearch.nav.added"
-					: "chestsearch.nav.removed", Text.literal("")), true);
+					? "chestsearch.nav.shown"
+					: "chestsearch.nav.hidden"), true);
 		}
 		if (clearWaypoints != null && clearWaypoints.wasPressed()) {
 			WaypointManager manager = mod.getWaypoints();

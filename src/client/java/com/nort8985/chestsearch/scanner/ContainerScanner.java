@@ -61,7 +61,8 @@ public final class ContainerScanner {
 			// The player inventory is not a container we store.
 			return;
 		}
-		if (!ChestSearchClient.get().getConfig().config.scanEnabled) {
+		ChestSearchClient mod = ChestSearchClient.get();
+		if (mod == null || mod.getConfig() == null || !mod.getConfig().config.scanEnabled) {
 			return;
 		}
 		ScreenHandler handler = screen.getScreenHandler();
@@ -149,8 +150,9 @@ public final class ContainerScanner {
 		entry.setScanCount(entry.getScanCount() + 1);
 
 		database.put(entry);
-		ChestSearchClient.get().onContainerScanned(entry);
-		ChestSearchClient.get().getDatabaseManager().markDirty();
+		ChestSearchClient mod = ChestSearchClient.get();
+		mod.markDirty();
+		mod.onContainerScanned(entry);
 	}
 
 	/**
