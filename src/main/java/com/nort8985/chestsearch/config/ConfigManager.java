@@ -23,7 +23,8 @@ public final class ConfigManager {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
 	private final Path file;
-	private ChestSearchConfig config = new ChestSearchConfig();
+	/** Current configuration; replaced by {@link #load()}. Public for direct field access. */
+	public ChestSearchConfig config = new ChestSearchConfig();
 
 	public ConfigManager(Path configDirectory) {
 		this.file = configDirectory.resolve("chestsearch").resolve("config.json");

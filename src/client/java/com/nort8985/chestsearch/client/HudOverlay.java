@@ -9,7 +9,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 /**
@@ -84,10 +83,11 @@ public final class HudOverlay {
 
 		String coords = (int) Math.floor(targetX) + ", " + (int) Math.floor(waypoint.y()) + ", " + (int) Math.floor(targetZ);
 		context.drawTextWithShadow(client.textRenderer, coords, x + 20, y + 16, Theme.TEXT_SECONDARY);
+		// (the coordinate row shares its line with the clear hint; hint is drawn first so it wins
+		//  when the window is too narrow)
 
 		String hint = Keybinds.clearWaypointsKey().getString();
-		context.drawTextWithShadow(client.textRenderer, Text.translatable("chestsearch.nav.stop", hint).getString(),
-				x + 6, y + 16, Theme.TEXT_MUTED);
+		context.drawTextWithShadow(client.textRenderer, "[" + hint + "] clear", x + 6, y + 16, Theme.TEXT_MUTED);
 	}
 
 	/** One of 8 arrows for the relative bearing. */

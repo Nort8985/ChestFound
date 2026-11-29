@@ -46,6 +46,7 @@ public final class ScrollableList implements Element {
 	private double scroll;
 	private int hoveredIndex = -1;
 	private boolean dragging;
+	private boolean focused;
 	private double dragStartY;
 	private double dragStartScroll;
 
@@ -211,6 +212,41 @@ public final class ScrollableList implements Element {
 		return true;
 	}
 
+	@Override
+	public void setFocused(boolean focused) {
+		this.focused = focused;
+	}
+
+	@Override
+	public boolean isFocused() {
+		return focused;
+	}
+
+	@Override
+	public boolean isMouseOver(double mouseX, double mouseY) {
+		return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+	}
+
+	@Override
+	public boolean charTyped(net.minecraft.client.input.CharInput input) {
+		return false;
+	}
+
+	@Override
+	public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+		return false;
+	}
+
+	@Override
+	public boolean keyReleased(net.minecraft.client.input.KeyInput input) {
+		return false;
+	}
+
+	@Override
+	public void mouseMoved(double mouseX, double mouseY) {
+	}
+
+	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height) {
 			return false;

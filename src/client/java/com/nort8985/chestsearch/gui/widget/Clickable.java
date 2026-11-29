@@ -4,8 +4,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 /**
@@ -66,11 +64,17 @@ public abstract class Clickable extends ClickableWidget {
 		handleClick();
 	}
 
+	/** Plays the vanilla button click through the widget implementation (mapping safe). */
 	protected void playClickSound() {
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client.getSoundManager() != null) {
-			client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			playDownSound(client.getSoundManager());
 		}
+	}
+
+	@Override
+	protected void appendClickableNarrations(net.minecraft.client.gui.screen.narration.NarrationMessageBuilder builder) {
+		appendDefaultNarrations(builder);
 	}
 
 	/** Convenience helpers for the subclasses. */
