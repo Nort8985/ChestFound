@@ -39,19 +39,25 @@ jobs:
       - name: Compile
         id: compile
         continue-on-error: true
-        run: ./gradlew compileJava compileClientJava --no-daemon --console=plain --stacktrace 2>&1 | tee compile.log
+        run: |
+          set -o pipefail
+          ./gradlew compileJava compileClientJava --no-daemon --console=plain --stacktrace 2>&1 | tee compile.log
 
       - name: Test
         id: test
         if: steps.compile.outcome == 'success'
         continue-on-error: true
-        run: ./gradlew test --no-daemon --console=plain 2>&1 | tee test.log
+        run: |
+          set -o pipefail
+          ./gradlew test --no-daemon --console=plain 2>&1 | tee test.log
 
       - name: Package
         id: package
         if: steps.compile.outcome == 'success'
         continue-on-error: true
-        run: ./gradlew build -x test --no-daemon --console=plain 2>&1 | tee package.log
+        run: |
+          set -o pipefail
+          ./gradlew build -x test --no-daemon --console=plain 2>&1 | tee package.log
 
       - name: Publish diagnostics
         if: always()
@@ -93,6 +99,18 @@ jobs:
                   problems.append(("causedby", "error", m.group(1).strip()))
               for m in re.finditer(r"^(FAILURE: .+)$", text, re.M):
                   problems.append(("gradle", "error", m.group(1).strip()))
+              # JUnit failures: "  DirectionHelperTest > lookEast() FAILED" + the reason line(s)
+              test_failure = None
+              for line in lines:
+                  tm = re.match(r"^\s*([A-Za-z0-9_]+Test) > (.+) FAILED\s*$", line)
+                  if tm:
+                      test_failure = f"{tm.group(1)}.{tm.group(2)}"
+                      problems.append(("test", "error", test_failure))
+                      continue
+                  if test_failure and ("expected:" in line or "AssertionFailedError" in line
+                                       or line.strip().startswith("org.opentest4j")):
+                      problems.append(("test", "error", f"{test_failure} >> {line.strip()[:400]}"))
+                      test_failure = None
 
           seen = set()
           uniq = []
@@ -108,7 +126,7 @@ jobs:
               print("::warning::No Java diagnostics parsed - check the full log in the artifact.")
           for path, level, msg in uniq[:45]:
               payload = esc(msg)[:6500]
-              if path in ("gradle", "causedby"):
+              if path in ("gradle", "causedby", "test"):
                   print(f"::error::{payload}")
               else:
                   print(f"::{level} file={path}::{payload}")

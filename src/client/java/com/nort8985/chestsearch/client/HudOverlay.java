@@ -3,6 +3,7 @@ package com.nort8985.chestsearch.client;
 import com.nort8985.chestsearch.gui.theme.Theme;
 import com.nort8985.chestsearch.gui.widget.Draw;
 import com.nort8985.chestsearch.navigation.ChestWaypoint;
+import com.nort8985.chestsearch.navigation.DirectionHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.render.RenderTickCounter;
@@ -60,13 +61,11 @@ public final class HudOverlay {
 		double distance = waypoint.distanceTo(player.getX(), player.getY(), player.getZ());
 		double targetX = waypoint.x();
 		double targetZ = waypoint.z();
-		double dx = targetX - player.getX();
-		double dz = targetZ - player.getZ();
 
-		// Bearing relative to the direction the player is facing.
-		double targetAngle = Math.toDegrees(Math.atan2(-dx, dz));
-		double playerAngle = -player.getYaw() % 360.0;
-		double relative = ((targetAngle - playerAngle) % 360.0 + 540.0) % 360.0 - 180.0;
+		// Bearing of the target relative to where the player is looking. The yaw convention
+		// (0 = south, +90 = west) and the sign handling live in DirectionHelper and are unit tested.
+		double relative = DirectionHelper.relativeAngle(player.getYaw(), player.getX(), player.getZ(),
+				waypoint.x(), waypoint.z());
 
 		int screenWidth = client.getWindow().getScaledWidth();
 		int screenHeight = client.getWindow().getScaledHeight();
@@ -80,7 +79,7 @@ public final class HudOverlay {
 		context.fill(x, y, x + width, y + height, 0xC0101419);
 		context.fill(x, y, x + 2, y + height, Theme.ACCENT);
 
-		String arrow = arrowFor(relative);
+		String arrow = DirectionHelper.arrowFor(relative);
 		context.drawTextWithShadow(client.textRenderer, arrow, x + 6, y + 4, Theme.ACCENT);
 		Draw.text(context, client.textRenderer, waypoint.getLabel(), x + 18, y + 4, Theme.TEXT_PRIMARY, width - 66);
 
@@ -97,30 +96,4 @@ public final class HudOverlay {
 		context.drawTextWithShadow(client.textRenderer, hint, x + 6, y + 25, Theme.TEXT_MUTED);
 	}
 
-	/** One of 8 arrows for the relative bearing. */
-	public static String arrowFor(double relativeDegrees) {
-		double r = ((relativeDegrees % 360.0) + 360.0) % 360.0;
-		if (r < 22.5 || r >= 337.5) {
-			return "\u2191";
-		}
-		if (r < 67.5) {
-			return "\u2197";
-		}
-		if (r < 112.5) {
-			return "\u2192";
-		}
-		if (r < 157.5) {
-			return "\u2198";
-		}
-		if (r < 202.5) {
-			return "\u2193";
-		}
-		if (r < 247.5) {
-			return "\u2199";
-		}
-		if (r < 292.5) {
-			return "\u2190";
-		}
-		return "\u2196";
-	}
 }
