@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageDatabaseTest {
-	private final WorldIdentifier world = WorldIdentifier.singleplayer("Test World");
+	private final WorldIdentifier world = WorldIdentifier.singleplayer("/saves/Test World", "Test World");
 
 	private ChestData chest(String id, int x, int z) {
 		return new ChestData(id, StorageType.CHEST, "minecraft:chest", "minecraft:overworld",

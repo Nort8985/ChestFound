@@ -114,6 +114,7 @@ public final class DatabaseManager {
 	/** Synchronous variant, used by tests and by the import flow. */
 	public LoadOutcome loadBlocking(WorldIdentifier world) {
 		Path file = databaseFile(world);
+		importLegacyDatabase(world, file);
 		StorageDatabase database = new StorageDatabase(world);
 		LoadOutcome outcome;
 		if (!Files.exists(file)) {
@@ -146,6 +147,36 @@ public final class DatabaseManager {
 		this.current = outcome.database();
 		this.currentFile = file;
 		return outcome;
+	}
+
+	/**
+	 * One-time migration from the pre-1.0.2 layout.
+	 *
+	 * <p>Before 1.0.2 a singleplayer database was keyed by the world's <em>display name</em>, so its
+	 * folder was derived from it. Now the key is the save folder, which yields a different folder
+	 * name for the same world. Renaming the old directory on first use keeps the player's index
+	 * instead of silently starting from an empty database.
+	 *
+	 * <p>Only runs when the new file is absent, and only for singleplayer worlds. A world renamed in
+	 * the meantime cannot be matched (the old key is gone), which is exactly why the key changed.
+	 */
+	private void importLegacyDatabase(WorldIdentifier world, Path target) {
+		if (!"sp".equals(world.getKind()) || Files.exists(target)) {
+			return;
+		}
+		Path legacy = getWorldsDirectory()
+				.resolve(WorldIdentifier.legacySingleplayerFolderName(world.getDisplayName()))
+				.resolve(DATABASE_FILE);
+		if (!Files.exists(legacy)) {
+			return;
+		}
+		try {
+			Files.createDirectories(target.getParent());
+			Files.move(legacy, target, StandardCopyOption.REPLACE_EXISTING);
+			LOGGER.info("Migrated the database of '{}' from the old name based layout", world.getDisplayName());
+		} catch (IOException e) {
+			LOGGER.warn("Could not migrate the old database {}: {}", legacy, e.toString());
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------

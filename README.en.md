@@ -116,11 +116,18 @@ never share a database:
 
 | Situation | World key | Folder |
 | --- | --- | --- |
-| Singleplayer | `sp:<save name>` | `worlds/sp_<sanitised name>_<hash>/` |
+| Singleplayer | `sp:<full save folder path>` | `worlds/sp_<sanitised path>_<hash>/` |
 | Multiplayer | `mp:<host:port>` | `worlds/mp_<host>_<hash>/` |
 | Unknown | `fb:<name>` | `worlds/fb_<name>_<hash>/` |
 
-Hash suffixes keep different worlds with the same display name apart. The JSON file stores a format
+The singleplayer key is the **save folder** (`<.minecraft>/saves/<folder>`), not the world name:
+
+* renaming a world in the save list does not change its folder, so the index stays;
+* two worlds with the same name get separate databases, because their folders differ;
+* moving the world folder by hand produces a new key — the client has no other stable handle.
+
+Before 1.0.2 the key was the world name. Such an old database is moved to the new folder automatically
+on the first join (the log line is `Migrated the database of '<world>'`). The JSON file stores a format
 version, the world key and per storage: id, type, block id, coordinates, second half, dimension,
 slot count, item id → count map, first seen and last scan timestamps, scan count.
 
@@ -265,6 +272,7 @@ Published releases are never overwritten, so the previous version stays download
 
 | Version | Changes |
 | --- | --- |
+| `1.0.2` | The database is keyed by the world's **save folder** instead of its display name: renaming a world no longer loses the index, and two worlds with the same name no longer share one. Existing databases are picked up automatically on the first join. |
 | `1.0.1` | Fixed "the interface disappears": markers are drawn through vanilla `VertexRendering.drawOutline` (line width is a vertex attribute in 1.21.11, not a uniform), and marker rendering, the HUD strip and every window are wrapped in guards so a failure cannot take the whole GUI down. Logs now contain a `Waypoint markers active (...)` line. |
 | `1.0.0` | First release: container indexing, search, search window, storage list and details, markers and HUD strip, hotkeys, database persistence. |
 

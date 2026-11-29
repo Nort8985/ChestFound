@@ -142,15 +142,32 @@ public class ChestSearchClient implements ClientModInitializer {
 		ServerInfo serverInfo = client.getCurrentServerEntry();
 		if (client.isInSingleplayer()) {
 			String saveName = null;
-			if (client.getServer() != null && client.getServer().getSaveProperties() != null) {
-				saveName = client.getServer().getSaveProperties().getLevelName();
+			String saveFolder = null;
+			if (client.getServer() != null) {
+				if (client.getServer().getSaveProperties() != null) {
+					saveName = client.getServer().getSaveProperties().getLevelName();
+				}
+				// The absolute directory of the save: the stable index of the world. The displayed
+				// name is not stable — it can be renamed, and two worlds may share a name.
+				try {
+					java.nio.file.Path root = client.getServer()
+							.getSavePath(net.minecraft.util.WorldSavePath.ROOT);
+					if (root != null) {
+						saveFolder = root.toAbsolutePath().normalize().toString();
+					}
+				} catch (RuntimeException e) {
+					LOGGER.debug("Could not resolve the save directory: {}", e.toString());
+				}
 			}
-			if (saveName == null && serverInfo != null) {
-				// In singleplayer the server entry name is the save folder.
-				saveName = serverInfo.name;
+			if (saveFolder == null && serverInfo != null && serverInfo.name != null) {
+				// Last resort: the world-list entry name is the folder name of the save.
+				saveFolder = serverInfo.name;
+			}
+			if (saveFolder != null) {
+				return WorldIdentifier.singleplayer(saveFolder, saveName);
 			}
 			if (saveName != null) {
-				return WorldIdentifier.singleplayer(saveName);
+				return WorldIdentifier.singleplayerFolder(saveName, saveName);
 			}
 			return WorldIdentifier.fallback("singleplayer");
 		}
