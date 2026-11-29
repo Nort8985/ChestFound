@@ -194,6 +194,15 @@ jobs:
           done
           echo "::notice::jar $(basename "$jar") refmap entries: $(unzip -l "$jar" | grep -c refmap || true)"
           echo "::notice::class count: $(unzip -l "$jar" | grep -c '\.class$')"
+          # Prove the mixin was remapped: @Shadow fields must carry intermediary names, not Yarn
+          # names, otherwise the mixin would fail to apply at runtime.
+          tmp=$(mktemp -d)
+          unzip -o -q "$jar" 'com/nort8985/chestsearch/mixin/*.class' -d "$tmp"
+          for cls in "$tmp"/com/nort8985/chestsearch/mixin/*.class; do
+            echo "== $(basename "$cls")"
+            javap -p -c "$cls" 2>/dev/null | grep -E "field_[0-9]+|method_[0-9]+|int x;|int y;" | head -12
+          done
+          echo "::notice::mixin shadow fields remapped: $(javap -p "$tmp"/com/nort8985/chestsearch/mixin/HandledScreenMixin.class | grep -c field_ || true) intermediary names"
           unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Fail when the build failed
