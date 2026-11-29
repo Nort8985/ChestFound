@@ -265,7 +265,7 @@ jobs:
             echo
             echo "**Hotkeys:** \`C\` search, \`[\` storage list, \`]\` toggle markers, \`\\\` clear markers (rebindable under Controls -> Key Binds -> ChestSearch)."
             echo
-            echo "See README.md for features, data layout and known limitations."
+            echo "See README.md (Russian) or README.en.md (English) for features, data layout and known limitations."
           } > notes.md
           if [ "$(echo "$PRERELEASE" | tr 'A-Z' 'a-z')" = "true" ]; then
             gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$GITHUB_SHA" --prerelease --notes-file notes.md

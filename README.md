@@ -1,271 +1,272 @@
 # ChestSearch
 
-A **client-side** search engine for your Minecraft containers. ChestSearch remembers what you put
-in every chest, barrel and shulker box you open, and finds the item again in a second — even after
-you forgot which of the two hundred chests it was in.
+**Клиентский** поисковик по контейнерам Minecraft. ChestSearch запоминает, что вы положили в каждый
+сундук, бочку и шалкер, которые открывали, и находит предмет за секунду — даже если вы уже забыли, в
+каком из двухсот сундуков он лежит.
 
 * Minecraft **1.21.11** · Fabric Loader ≥ 0.18.0 · Fabric API · Java 21
-* No server-side installation, no server commands, no packet tricks — everything is derived from
-  data the client already has.
-* Not an X-ray mod: only containers **you have opened yourself** are ever indexed, and markers are
-  only drawn for chunks the client has actually loaded.
+* Не требует установки на сервер: ни серверных команд, ни пакетов, ни хитростей — мод работает только
+  с данными, которые клиент и так получает.
+* Это не X-Ray: индексируются **только те контейнеры, которые вы открыли сами**, а маркеры рисуются
+  лишь для чанков, реально загруженных клиентом.
+
+[English version](README.en.md)
 
 ---
 
-## 1. Installing
+## 1. Установка
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) 0.18.0 or newer for Minecraft 1.21.11.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into your `mods` folder.
-3. Put `chestsearch-1.0.0.jar` into the same `mods` folder.
-4. Launch the game. The mod is client-only; servers do not need it and cannot detect it as a
-   server-side requirement.
+1. Установите [Fabric Loader](https://fabricmc.net/use/) 0.18.0 или новее для Minecraft 1.21.11.
+2. Положите [Fabric API](https://modrinth.com/mod/fabric-api) для 1.21.11 в папку `mods`.
+3. Положите туда же `chestsearch-1.0.0.jar`.
+4. Запустите игру. Мод чисто клиентский: серверу он не нужен и не может требовать его наличия.
 
-### Building from source
+### Сборка из исходников
 
 ```bash
-./gradlew build          # jar in build/libs/chestsearch-1.0.0.jar
-./gradlew test           # unit tests for the database and the search engine
+./gradlew build          # jar появится в build/libs/chestsearch-1.0.0.jar
+./gradlew test           # юнит-тесты базы данных и поискового движка
 ```
 
-The build is configuration-cache clean and runs on JDK 21. CI (`.github/workflows/build.yml`)
-compiles both source sets, runs the tests and packages the jar on every push.
+Сборка совместима с configuration cache и запускается на JDK 21. CI
+(`.github/workflows/build.yml`) на каждый push компилирует оба source set, прогоняет тесты и
+пакетирует jar.
 
 ---
 
-## 2. Using it
+## 2. Как пользоваться
 
-### Indexing containers
+### Индексация контейнеров
 
-Just play. Whenever you open a chest, a double chest, a barrel or a shulker box, its contents are
-recorded after a short debounce. Re-opening the same container updates the existing record instead
-of creating a second one, and a double chest is stored as **one** entry that knows both halves.
+Просто играйте. Как только вы открываете сундук, двойной сундук, бочку или шалкер, его содержимое
+записывается — с небольшой задержкой, чтобы не писать в базу на каждый тик. Повторное открытие того
+же контейнера **обновляет** существующую запись, а не создаёт новую; двойной сундук хранится как
+**одна** запись, которая знает обе половины.
 
-The player inventory part of a container screen is never read, so your carried items never end up
-in the index.
+Часть интерфейса с инвентарём игрока никогда не читается, поэтому предметы из ваших карманов в индекс
+не попадают.
 
-### Opening the search window
+### Открытие окна поиска
 
-| Action | Default key |
+| Действие | Клавиша по умолчанию |
 | --- | --- |
-| Open the search window | `C` |
-| Open the storage list | `[` |
-| Show/hide all markers | `]` |
-| Clear all markers | `\` |
+| Открыть окно поиска | `C` |
+| Открыть список хранилищ | `[` |
+| Показать/скрыть все маркеры | `]` |
+| Убрать все маркеры | `\` |
 
-All four are rebindable in *Options → Controls → Key Binds* under the **ChestSearch** category.
-The search and storage windows can also be opened from the small **CS** button that appears next to
-the title of the player inventory and of every container window.
+Все четыре клавиши переназначаются в *Настройки → Управление → Клавиши* в категории **ChestSearch**.
+Окна поиска и списка хранилищ также открываются маленькой кнопкой **CS** рядом с заголовком
+инвентаря игрока и любого контейнера.
 
-Closing the search window returns you to the container you came from, so you can keep playing
-without re-opening anything.
+Окно поиска можно закрыть и вернуться в тот контейнер, из которого вы его открыли, — заново
+открывать сундук не нужно.
 
-### The search window
+### Окно поиска
 
-* **Search field** — matches English names, Russian (or any game language) names, Minecraft ids and
-  partial words. `diamond`, `minecraft:diamond`, `алмаз` and `алм` all find the same item; multiple
-  words narrow the result (`diamond block`, `алмаз блок`). Modded items work as long as the item is
-  registered and has a name.
-* **Filter chips** — all / chests / barrels / shulkers / only loaded / sort mode.
-* **Result rows** — item icon and count, localized name, item id, storage coordinates, dimension and
-  a freshness/availability status (`loaded`, `unloaded`, ageing).
-* **Totals** — item count, number of storages and the search time are shown under the list.
-* **Row actions** — left click opens the storage details, right click (or a click in the rightmost
-  column) toggles a marker for that storage.
-* Windows adapt to the GUI scale and to any resolution; the size is remembered between sessions.
+* **Поле поиска** — ищет по русским названиям, английским/«красивым» именам, предметным id и
+  частичным словам. `diamond`, `minecraft:diamond`, `алмаз` и `алм` находят один и тот же предмет;
+  несколько слов сужают результат (`diamond block`, `алмаз блок`). Модовые предметы работают, если
+  предмет зарегистрирован и у него есть название.
+* **Чипы-фильтры** — все / сундуки / бочки / шалкеры / только загруженные / режим сортировки.
+* **Строки результатов** — иконка и количество, локализованное название, id предмета, координаты
+  хранилища, измерение и статус свежести (`загружено`, `не загружено`, степень устаревания).
+* **Итоги** — количество предметов, число хранилищ и время поиска под списком.
+* **Действия со строкой** — левый клик открывает детали хранилища, правый клик (или клик по крайней
+  правой колонке) включает/выключает маркер для этого хранилища.
+* Окна подстраиваются под масштаб GUI и любое разрешение; размер запоминается между сессиями.
 
-### Storage list
+### Список хранилищ
 
-A separate window with *every* storage of the current world: filter by type, filter by coordinates
-or numbers, sort by distance / type / coordinates / last scan / item count, see chunk load state and
-open the contents. Entries are never deleted because their chunk is unloaded — the list tells you
-that the data cannot be verified right now.
+Отдельное окно со **всеми** хранилищами текущего мира: фильтр по типу, фильтр по координатам или
+числам, сортировка по расстоянию / типу / координатам / времени скана / количеству предметов,
+индикация загрузки чанка и открытие содержимого. Записи никогда не удаляются из-за того, что чанк не
+загружен — список просто сообщает, что данные сейчас нельзя проверить.
 
-### Details view
+### Детали хранилища
 
-Full item list of one storage (icon, name, id, count), coordinates of both halves for double
-chests, dimension, last scan time and a delete/rescan/marker action. Click an item to search for it.
+Полный список предметов одного хранилища (иконка, название, id, количество), координаты обеих половин
+для двойных сундуков, измерение, время последнего скана и кнопки «удалить / пересканировать /
+поставить маркер». Клик по предмету запускает поиск по нему.
 
-### Markers (waypoints)
+### Маркеры (путевые точки)
 
-Selected storages get a marker above them, centred between the halves of a double chest. Markers
-show the direction and distance in the HUD strip above the hotbar and on the marker label.
+У выбранных хранилищ появляется маркер над контейнером; у двойного сундука он ставится по центру
+между половинами. Направление и расстояние показываются в полосе HUD над хотбаром и в подписи маркера.
 
-The strip arrow is screen-relative: it points up when the chest is straight ahead, right when it is
-to your right, and down when it is behind you. The conversion from world coordinates and your yaw
-lives in `navigation.DirectionHelper` and is covered by unit tests (see below), because a sign error
-there silently mirrors the arrow left/right, which is hard to notice and easy to get wrong.
+Стрелка в полосе — экранная, а не «компасная»: она смотрит вверх, когда сундук прямо перед вами,
+вправо — когда справа, и вниз — когда позади. Пересчёт из мировых координат и вашего yaw живёт в
+`navigation.DirectionHelper` и покрыт юнит-тестами (см. ниже): ошибка в знаке там незаметно
+отражает стрелку слева-направо, а глазами в коде это ловится плохо.
 
-Markers are only drawn for the current dimension and only for chunks that are currently loaded;
-they never modify the world.
-
----
-
-## 3. Where the data lives
-
-```
-config/chestsearch/config.json            settings
-config/chestsearch/worlds/<world>/storage.json   one database per world / server
-config/chestsearch/worlds/<world>/backups/       rolling backups (5 kept)
-config/chestsearch/exports/                      export files
-```
-
-The world folder derives from the connection identity, so singleplayer saves and different servers
-never share a database:
-
-| Situation | World key | Folder |
-| --- | --- | --- |
-| Singleplayer | `sp:<save name>` | `worlds/sp_<sanitised name>_<hash>/` |
-| Multiplayer | `mp:<host:port>` | `worlds/mp_<host>_<hash>/` |
-| Unknown | `fb:<name>` | `worlds/fb_<name>_<hash>/` |
-
-Hash suffixes keep different worlds with the same display name apart. The JSON file stores a format
-version, the world key and per storage: id, type, block id, coordinates, second half, dimension,
-slot count, item id → count map, first seen and last scan timestamps, scan count.
-
-Saving is atomic: write `.tmp` → rotate the previous file into `backups/` → `ATOMIC_MOVE`. A corrupt
-file is moved aside as `storage.json.corrupt-<timestamp>.json` and the mod starts with an empty
-database instead of crashing. All disk I/O happens on a single daemon thread; nothing touches the
-world off the client thread.
-
-### Settings (`config.json` and the in-game settings window)
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `scanEnabled` | `true` | master switch for automatic scanning |
-| `autoSave` / `autoSaveDelaySeconds` | `true` / `8` | debounced automatic saving |
-| `waypointsEnabled` | `true` | draw markers in the world |
-| `waypointMaxDistance` | `256` | max marker distance in blocks (0 = unlimited) |
-| `waypointLabels` | `true` | draw name/distance labels on markers |
-| `showInventoryButton` | `true` | show the **CS** button in the inventory/containers |
-| `rememberWindowSize` | `true` | remember the search window size |
-| `defaultSortMode` | `count` | initial sort mode |
-| `disabledTypes` | `[]` | storage types that should never be indexed |
-
-The settings window also offers **Export / Import / Clear database**. Export writes a JSON file to
-`config/chestsearch/exports/`; Import reads the newest export and merges it, skipping duplicate ids;
-Clear empties the current world's database after a confirmation.
+Маркеры рисуются только для текущего измерения и только для загруженных чанков; мир они не изменяют.
 
 ---
 
-## 4. Architecture
+## 3. Где лежат данные
+
+```
+config/chestsearch/config.json                   настройки
+config/chestsearch/worlds/<world>/storage.json   база данных на каждый мир / сервер
+config/chestsearch/worlds/<world>/backups/       ротация бэкапов (хранится 5)
+config/chestsearch/exports/                      файлы экспорта
+```
+
+Папка мира определяется идентификатором подключения, поэтому одиночные сохранения и разные серверы
+никогда не делят одну базу:
+
+| Ситуация | Ключ мира | Папка |
+| --- | --- | --- |
+| Одиночная игра | `sp:<имя сохранения>` | `worlds/sp_<sanitised name>_<hash>/` |
+| Мультиплеер | `mp:<host:port>` | `worlds/mp_<host>_<hash>/` |
+| Неизвестно | `fb:<name>` | `worlds/fb_<name>_<hash>/` |
+
+Хеш в суффиксе разделяет разные миры с одинаковым отображаемым именем. В JSON хранятся версия формата,
+ключ мира и по каждому хранилищу: id, тип, id блока, координаты, вторая половина, измерение, число
+слотов, карта «id предмета → количество», время первого обнаружения и последнего скана, счётчик сканов.
+
+Сохранение атомарное: запись `.tmp` → предыдущий файл уезжает в `backups/` → `ATOMIC_MOVE`. Битый файл
+откладывается в `storage.json.corrupt-<timestamp>.json`, и мод стартует с пустой базой вместо падения.
+Весь дисковый ввод-вывод идёт в одном демон-потоке, мир никогда не читается вне клиентского потока.
+
+### Настройки (`config.json` и окно настроек в игре)
+
+| Параметр | По умолчанию | Значение |
+| --- | --- | --- |
+| `scanEnabled` | `true` | главный выключатель автосканирования |
+| `autoSave` / `autoSaveDelaySeconds` | `true` / `8` | автосохранение с задержкой |
+| `waypointsEnabled` | `true` | рисовать маркеры в мире |
+| `waypointMaxDistance` | `256` | максимальная дистанция маркеров в блоках (0 = без ограничения) |
+| `waypointLabels` | `true` | подписи с названием/расстоянием у маркеров |
+| `showInventoryButton` | `true` | показывать кнопку **CS** в инвентаре и контейнерах |
+| `rememberWindowSize` | `true` | запоминать размер окна поиска |
+| `defaultSortMode` | `count` | сортировка по умолчанию |
+| `disabledTypes` | `[]` | типы хранилищ, которые вообще не индексируются |
+
+В окне настроек также есть **Экспорт / Импорт / Очистка базы**. Экспорт пишет JSON в
+`config/chestsearch/exports/`; импорт читает самый свежий экспорт и сливает его, пропуская дубликаты
+по id; очистка опустошает базу текущего мира после подтверждения.
+
+---
+
+## 4. Архитектура
 
 ```
 com.nort8985.chestsearch
-├── client        entrypoint, DI, lifecycle wiring, keybinds, HUD strip
-├── scanner       container detection, double-chest pairing, slot reading
-├── database      JSON serializer, in-memory index, async manager (atomic saves)
+├── client        точка входа, DI, привязка к жизненному циклу, хоткеи, полоса HUD
+├── scanner       распознавание контейнеров, спаривание половин сундука, чтение слотов
+├── database      JSON-сериализатор, индекс в памяти, асинхронный менеджер (атомарные записи)
 ├── data          StorageType, ChestData, BlockPosData, ItemData, WorldIdentifier
-├── search         query parsing, name resolution, filtering, ranking, response cache
-├── gui           window base, main search, storage list, details, settings, widgets
-├── navigation    waypoints, HUD/3D marker rendering
-├── config        settings bean and its manager
-├── mixin         one hook: maintain the "CS" button in handled screens
-└── util          chunk helpers, item-name provider, query context
+├── search        разбор запроса, разрешение имён, фильтры, ранжирование, кэш ответов
+├── gui           база окна, поиск, список хранилищ, детали, настройки, виджеты
+├── navigation    путевые точки, отрисовка HUD/3D-маркеров
+├── config        бин настроек и его менеджер
+├── mixin         один хук: поддержка кнопки «CS» в экранах с контейнерами
+└── util          работа с чанками, поставщик названий предметов, контекст запроса
 ```
 
-Design decisions worth knowing:
+Решения, которые стоит знать:
 
-* **One IO thread.** `DatabaseManager` owns a single-threaded executor. Snapshots are taken on the
-  calling thread, serialization and writing happen on the IO thread, so a save can never observe a
-  half-updated database while the game keeps running.
-* **Revision-based caches.** `StorageDatabase` bumps a revision on every mutation. The search index
-  is rebuilt only when the revision, the resolver generation or the query changes; the response
-  itself is memoised on the full filter tuple. Typing never rescans the database.
-* **Position index.** Records are de-duplicated through a `(dimension, x, y, z)` index covering both
-  halves of a double chest, so opening the left or the right half updates the same entry.
-* **Virtualised lists.** Only visible rows are rendered and hit-tested, so a database with tens of
-  thousands of containers scrolls at full frame rate.
-* **Compass maths is testable.** The HUD arrow uses `navigation.DirectionHelper`, a plain-Java
-  conversion (`bearing = atan2(-dx, dz)`, `relative = bearing - yaw`, sector = `round(angle / 45)`).
-  It is unit tested against an independent camera-basis model, because the sign of the yaw is easy
-  to get wrong and the symptom (arrow mirrored left/right) is only visible in game.
-* **Client-thread only game access.** Chunk load state and distances are read through
-  `ClientQueryContext` on the client thread; the IO thread only sees plain data objects.
+* **Один поток ввода-вывода.** `DatabaseManager` владеет однопоточным executor'ом. Снимок базы
+  делается в вызывающем потоке, сериализация и запись — в потоке ввода-вывода, поэтому сохранение
+  никогда не увидит полуобновлённую базу, пока игра продолжает работать.
+* **Кэши по ревизии.** `StorageDatabase` увеличивает ревизию при каждом изменении. Индекс поиска
+  перестраивается только при смене ревизии, поколения резолвера или запроса; сам ответ мемоизируется
+  по полному набору фильтров. Ввод текста никогда не пересканирует базу.
+* **Индекс по позициям.** Записи дедуплицируются через индекс `(измерение, x, y, z)`, который покрывает
+  обе половины двойного сундука, поэтому открытие левой или правой половины обновляет одну и ту же
+  запись.
+* **Виртуализированные списки.** Рисуются и обрабатывают попадания мыши только видимые строки, поэтому
+  база на десятки тысяч контейнеров прокручивается с полным FPS.
+* **Математика стрелки тестируема.** Стрелка HUD использует `navigation.DirectionHelper` — чистый
+  Java-пересчёт (`bearing = atan2(-dx, dz)`, `relative = bearing - yaw`, сектор = `round(angle / 45)`).
+  Он покрыт юнит-тестами против независимой модели на базисе камеры, потому что знак yaw легко
+  перепутать, а симптом (отражённая стрелка) виден только в игре.
+* **Доступ к игре только из клиентского потока.** Загруженность чанков и расстояния читаются через
+  `ClientQueryContext` в клиентском потоке; поток ввода-вывода видит только простые объекты данных.
 
 ---
 
-## 5. Implemented features
+## 5. Что реализовано
 
-* Automatic indexing of chests, double chests, trapped chests, barrels, shulker boxes (all colours,
-  including modded `*shulker_box` blocks), hoppers and dispensers/droppers.
-* Double chests are one logical storage; both halves are stored and the primary is the lower
-  coordinate pair, so opening either half updates the same record.
-* Only container slots are read; the debounce (10 ticks + content hash) prevents per-frame writes and
-  hopper-driven write storms.
-* World-scoped JSON database with atomic saves, rolling backups, corruption recovery, export,
-  import and clear.
-* Search by localized name (any language), English/pretty name, item id, partial and multi-word
-  queries, including modded items.
-* Per-storage count, total count and number of storages; freshness and chunk-load status.
-* Full GUI: search window, storage list, details, settings; GUI-scale aware, remembered size,
-  keyboard navigable, tooltips, RU/EN localisation.
-* Filters (chest / double / barrel / shulker, loaded-only), sorting by count, distance, type,
-  coordinates, name and last scan.
-* Markers with direction/distance HUD strip, per-marker colours and labels, toggle all, clear all,
-  per-storage toggle, current-dimension and loaded-chunk gating.
-* Four rebindable hotkeys in their own category; no conflicts with vanilla bindings.
-* Robustness: unknown container types, missing/renamed items, corrupt JSON, duplicate writes, world
-  switch during a save, unloaded chunks, content changes and missing translations never throw.
+* Автоматическая индексация сундуков, двойных и ловушечных сундуков, бочек, шалкеров (все цвета,
+  включая модовые блоки `*shulker_box`), воронок и раздатчиков/выбрасывателей.
+* Двойной сундук — одно логическое хранилище: сохраняются обе половины, основная — с меньшими
+  координатами, поэтому открытие любой половины обновляет одну запись.
+* Читаются только слоты контейнера; дебаунс (10 тиков + хеш содержимого) исключает запись на каждый
+  кадр и шторм записи от воронок.
+* JSON-база на мир с атомарными сохранениями, ротацией бэкапов, восстановлением после порчи файла,
+  экспортом, импортом и очисткой.
+* Поиск по локализованному названию (любой язык), английскому/красивому имени, id предмета, по
+  частичным и многсловным запросам, включая модовые предметы.
+* Количество по каждому хранилищу, общее количество и число хранилищ; свежесть и статус загрузки чанка.
+* Полный GUI: окно поиска, список хранилищ, детали, настройки; учёт масштаба GUI, запоминание размера,
+  навигация с клавиатуры, подсказки, локализация RU/EN.
+* Фильтры (сундук / двойной / бочка / шалкер, только загруженные), сортировки по количеству,
+  расстоянию, типу, координатам, названию и времени скана.
+* Маркеры с полосой «направление/расстояние», индивидуальными цветами и подписями, включение и
+  выключение всех, очистка, переключение по отдельному хранилищу, гейтинг по измерению и загрузке
+  чанков.
+* Четыре переназначаемых хоткея в своей категории, без конфликтов с ванильными.
+* Устойчивость: неизвестные типы контейнеров, пропавшие/переименованные предметы, битый JSON,
+  дублирующиеся записи, смена мира во время сохранения, выгруженные чанки, изменение содержимого и
+  отсутствующие переводы никогда не приводят к исключению.
 
-## 6. Known limitations
+## 6. Известные ограничения
 
-* **Shulker boxes inside chests are not expanded.** A shulker box found in a chest is recorded as an
-  item; only shulker boxes you open yourself are indexed as storages. (Recursive expansion is
-  planned for a later version.)
-* Data is only as fresh as the last time you opened a container. The UI always shows the last-scan
-  time and marks entries whose chunk is not loaded as unverifiable.
-* The index is built per world/server. Containers in other dimensions are stored and searchable, but
-  their blocks are never queried — only their recorded contents are shown.
-* Markers are drawn with simple lines (no model/shader dependency); "through blocks" rendering is
-  limited to what the vanilla line layer allows.
-* End tables, enchanting tables, horse inventories and other special handlers are not indexed in
-  1.21.11 (the detection layer is extensible but those handlers are not classified yet).
-* Localised item names come from the client's language; if a language file is missing a name, the
-  mod falls back to a prettified item id rather than failing.
+* **Шалкеры внутри сундуков не раскрываются.** Шалкер, найденный в сундуке, записывается как предмет;
+  как хранилище индексируются только те шалкеры, которые вы открыли сами. Рекурсивное раскрытие
+  планируется в следующей версии.
+* Данные актуальны на момент последнего открытия контейнера. Интерфейс всегда показывает время
+  последнего скана и помечает записи в незагруженных чанках как непроверяемые.
+* Индекс строится на мир/сервер. Контейнеры в других измерениях хранятся и находятся поиском, но их
+  блоки никогда не опрашиваются — показывается только записанное содержимое.
+* Маркеры рисуются простыми линиями (без моделей и шейдеров); отрисовка «сквозь блоки» ограничена
+  возможностями ванильного слоя линий.
+* Столы (эндер-сундук, стол зачарований), инвентари лошадей и прочие особые обработчики в 1.21.11 не
+  индексируются — слой распознавания расширяемый, но эти обработчики пока не классифицированы.
+* Локализованные названия предметов берутся из языка клиента; если в файле языка названия нет, мод
+  подставляет «причёсанный» id предмета вместо падения.
 
-## 7. Build, test and download
+## 7. Сборка, тесты и скачивание
 
-The CI job compiles both source sets, runs the unit tests, packages the mod and then **verifies the
-jar itself** (the mod metadata, the mixin config, the language files, the entrypoint classes and the
-fact that the mixin's `@Shadow` fields were remapped to intermediary names). A build only counts as
-green when all of that passes.
+CI-задача компилирует оба source set, прогоняет юнит-тесты, пакетирует мод и затем **проверяет сам
+jar** (метаданные мода, конфиг миксинов, языковые файлы, классы точки входа и то, что `@Shadow`-поля
+миксина перемаплены в intermediary-имена). Сборка считается зелёной только если прошло всё.
 
-Current status: **compile ✔ · 36 unit tests ✔ · jar verification ✔** (CI run linked from the
-repository's Actions tab).
+Текущий статус: **компиляция ✔ · 36 юнит-тестов ✔ · верификация jar ✔** (прогоны — во вкладке
+Actions репозитория).
 
-The tests cover:
+Что покрыто тестами:
 
-| Suite | Cases |
+| Набор | Случаи |
 | --- | --- |
-| `DatabaseSerializerTest` | JSON round-trip, world header, corrupt input, unknown/invalid entries |
-| `StorageDatabaseTest` | position index, de-duplication of both double-chest halves, updates, removal, revision counter |
-| `DirectionHelperTest` / `DirectionHelperReferenceTest` | compass convention for all four view directions, exhaustive cross-check against a camera-basis reference, sector sweep, normalisation and same-position guards |
-| `SearchManagerTest` | English name, Russian name and prefix, item id and partial id, modded items, multi-word queries, aggregation, loaded-chunk filter, type filter, sort by count, response caching, empty query, ender chest exclusion |
+| `DatabaseSerializerTest` | JSON-круговорот, заголовок мира, битый ввод, неизвестные/некорректные записи |
+| `StorageDatabaseTest` | индекс по позициям, дедупликация обеих половин двойного сундука, обновление, удаление, счётчик ревизий |
+| `DirectionHelperTest` / `DirectionHelperReferenceTest` | конвенция «компаса» для всех четырёх направлений взгляда, исчерпывающая сверка с эталоном на базисе камеры, проход по секторам, нормализация, защита от NaN |
+| `SearchManagerTest` | английское название, русское название и префикс, id и частичный id, модовые предметы, многсловные запросы, агрегация, фильтр загруженных чанков, фильтр по типу, сортировка по количеству, кэш ответов, пустой запрос, исключение эндер-сундука |
 
-### Downloading the jar
+### Скачивание jar
 
-* **Release page:** `https://github.com/Nort8985/ChestSearch/releases/latest` — the attached
-  `chestsearch-1.0.0.jar` is built from the latest commit by CI and passes the jar verification
-  step. (Releases are cut from the development branch until the first merge into `main`.)
-* **Actions tab:** the `Build` workflow uploads `chestsearch-artifacts` (the jar plus the compiler,
-  test and packaging logs) for every green run.
-* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.0.jar`.
+* **Страница релизов:** `https://github.com/Nort8985/ChestSearch/releases/latest` — приложенный
+  `chestsearch-1.0.0.jar` собран CI из последнего коммита `main` и прошёл шаг проверки jar.
+* **Вкладка Actions:** workflow `Build` на каждый зелёный прогон выкладывает артефакт
+  `chestsearch-artifacts` (jar плюс логи компиляции, тестов и пакетирования).
+* **Локально:** `./gradlew build` → `build/libs/chestsearch-1.0.0.jar`.
 
-Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.0`) and
-optionally tick `prerelease`. Leaving the tag empty performs a normal build without publishing
-anything.
+Автоматизация релизов: *Actions → Build → Run workflow*, указать `release_tag` (например, `v1.0.0`) и
+при необходимости отметить `prerelease`. Пустой тег означает обычную сборку без публикации.
 
-## 8. Testing notes and limits of the verification
+## 8. Что проверено, а что нет
 
-* The mod is compiled against Minecraft 1.21.11 and Yarn `1.21.11+build.6` by CI on every push; no
-  compiler warnings or errors are suppressed.
-* Pure-Java logic (database, search, geometry, filtering) is unit tested on the JVM.
-* Client-only behaviour (scanning, rendering, input) needs a running game client, which is not
-  available in this build environment. Those code paths were checked against the 1.21.11 Yarn
-  mappings (every method, field and mixin target is resolution-checked by the compiler, and the
-  packaged mixin is inspected for remapped shadow fields). In-game smoke testing is the remaining
-  manual step.
+* Мод компилируется против Minecraft 1.21.11 и Yarn `1.21.11+build.6` в CI на каждый push; ни одно
+  предупреждение или ошибка компилятора не подавляются.
+* Чистая Java-логика (база, поиск, геометрия, фильтры) покрыта юнит-тестами на JVM.
+* Клиентское поведение (сканирование, отрисовка, ввод) требует запущенного клиента игры, которого в
+  этой среде сборки нет. Эти участки проверялись по маппингам 1.21.11: компилятор проверяет каждый
+  метод, поле и цель миксина, а собранный миксин инспектируется на перемапленные `@Shadow`-поля.
+  Прогон в живой игре остаётся ручным шагом.
 
-## 9. Licence
+## 9. Лицензия
 
-CC0-1.0 — see `LICENSE`.
+CC0-1.0 — см. `LICENSE`.
