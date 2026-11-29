@@ -213,13 +213,48 @@ Design decisions worth knowing:
 * Localised item names come from the client's language; if a language file is missing a name, the
   mod falls back to a prettified item id rather than failing.
 
-## 7. Build and test status
+## 7. Build, test and download
 
-`main`-equivalent CI run: **compile (both source sets) ✔ · unit tests ✔ · jar packaging ✔**.
-The unit tests cover JSON round-tripping (including corrupt input and version handling), the
-storage database index and de-duplication, and the search engine (partial/RU/ID queries, filters,
-sorting and caching).
+The CI job compiles both source sets, runs the unit tests, packages the mod and then **verifies the
+jar itself** (the mod metadata, the mixin config, the language files, the entrypoint classes and the
+fact that the mixin's `@Shadow` fields were remapped to intermediary names). A build only counts as
+green when all of that passes.
 
-## 8. Licence
+Current status: **compile ✔ · 24 unit tests ✔ · jar verification ✔** (CI run linked from the
+repository's Actions tab).
+
+The tests cover:
+
+| Suite | Cases |
+| --- | --- |
+| `DatabaseSerializerTest` | JSON round-trip, world header, corrupt input, unknown/invalid entries |
+| `StorageDatabaseTest` | position index, de-duplication of both double-chest halves, updates, removal, revision counter |
+| `SearchManagerTest` | English name, Russian name and prefix, item id and partial id, modded items, multi-word queries, aggregation, loaded-chunk filter, type filter, sort by count, response caching, empty query, ender chest exclusion |
+
+### Downloading the jar
+
+* **Release page:** `https://github.com/Nort8985/ChestSearch/releases/latest` — the attached
+  `chestsearch-1.0.0.jar` is built from the latest commit by CI and passes the jar verification
+  step. (Releases are cut from the development branch until the first merge into `main`.)
+* **Actions tab:** the `Build` workflow uploads `chestsearch-artifacts` (the jar plus the compiler,
+  test and packaging logs) for every green run.
+* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.0.jar`.
+
+Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.0`) and
+optionally tick `prerelease`. Leaving the tag empty performs a normal build without publishing
+anything.
+
+## 8. Testing notes and limits of the verification
+
+* The mod is compiled against Minecraft 1.21.11 and Yarn `1.21.11+build.6` by CI on every push; no
+  compiler warnings or errors are suppressed.
+* Pure-Java logic (database, search, geometry, filtering) is unit tested on the JVM.
+* Client-only behaviour (scanning, rendering, input) needs a running game client, which is not
+  available in this build environment. Those code paths were checked against the 1.21.11 Yarn
+  mappings (every method, field and mixin target is resolution-checked by the compiler, and the
+  packaged mixin is inspected for remapped shadow fields). In-game smoke testing is the remaining
+  manual step.
+
+## 9. Licence
 
 CC0-1.0 — see `LICENSE`.
