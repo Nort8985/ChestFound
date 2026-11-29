@@ -15,6 +15,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -218,28 +221,28 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && steps.verify.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          tag="${{ inputs.release_tag }}"
+          set -e
           jar=$(echo build/libs/*.jar | tr ' ' '\n' | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1)
-          echo "Releasing $jar as $tag"
-          flags=""
-          case "${{ inputs.prerelease }}" in
-            true|True|TRUE) flags="--prerelease" ;;
-          esac
-          [ -n "$flags" ] && set -- $flags || set --
-          gh release create "$tag" "$jar" \
-            --title "ChestSearch $tag" \
-            --target "$GITHUB_SHA" \
-            --notes "Client-side container search for Minecraft 1.21.11 (Fabric).
-
-          **Install:** place \`$(basename "$jar")\` in \`.minecraft/mods\` together with Fabric Loader 0.18+
-          for 1.21.11 and Fabric API for 1.21.11. Nothing is needed on the server.
-
-          **Hotkeys:** C search, [ storage list, ] toggle markers, \\ clear markers
-          (rebindable under Controls -> Key Binds -> ChestSearch).
-
-          See README.md for features, data layout and known limitations." \
-            $flags
+          name=$(basename "$jar")
+          echo "Releasing $name as $TAG"
+          {
+            echo "Client-side container search for Minecraft 1.21.11 (Fabric)."
+            echo
+            echo "**Install:** place \`$name\` in \`.minecraft/mods\` together with Fabric Loader 0.18+ for 1.21.11 and Fabric API for 1.21.11. Nothing is needed on the server."
+            echo
+            echo "**Hotkeys:** \`C\` search, \`[\` storage list, \`]\` toggle markers, \`\\\` clear markers (rebindable under Controls -> Key Binds -> ChestSearch)."
+            echo
+            echo "See README.md for features, data layout and known limitations."
+          } > notes.md
+          if [ "$(echo "$PRERELEASE" | tr 'A-Z' 'a-z')" = "true" ]; then
+            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$GITHUB_SHA" --prerelease --notes-file notes.md
+          else
+            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$GITHUB_SHA" --notes-file notes.md
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "asset: \(.name) \(.size) bytes"'
 
       - name: Fail when the build failed
         if: always()
