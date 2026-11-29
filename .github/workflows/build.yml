@@ -187,11 +187,12 @@ jobs:
             if unzip -l "$jar" | grep -q " $required\$"; then
               echo "  ok: $required"
             else
-              echo "missing $required"
+              echo "::error::missing $required in $(basename "$jar")"
               exit 1
             fi
           done
-          echo "Refmap present: $(unzip -l "$jar" | grep -c refmap || true)"
+          echo "::notice::refmap entries: $(unzip -l "$jar" | grep -c refmap || true)"
+          echo "::notice::class count: $(unzip -l "$jar" | grep -c '\.class$')"
           unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Fail when the build failed
