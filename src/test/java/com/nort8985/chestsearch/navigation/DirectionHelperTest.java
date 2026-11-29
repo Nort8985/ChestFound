@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Locks down the compass-arrow maths.
@@ -88,11 +89,30 @@ class DirectionHelperTest {
 	@Test
 	@DisplayName("relative angle is normalised to [-180, 180)")
 	void normalisation() {
-		assertEquals(180.0, DirectionHelper.normalize(-180.0), 1e-9);
+		// The interval is half-open, so an exact -180 stays -180 and +180 does not exist; both
+		// describe the same "directly behind" direction and map to the same arrow.
+		assertEquals(-180.0, DirectionHelper.normalize(-180.0), 1e-9);
+		assertEquals(-180.0, DirectionHelper.normalize(180.0), 1e-9);
 		assertEquals(-170.0, DirectionHelper.normalize(190.0), 1e-9);
 		assertEquals(170.0, DirectionHelper.normalize(170.0), 1e-9);
 		assertEquals(0.0, DirectionHelper.normalize(360.0), 1e-9);
 		assertEquals(-90.0, DirectionHelper.normalize(630.0), 1e-9);
+		for (double value = -1000; value <= 1000; value += 0.5) {
+			double normalised = DirectionHelper.normalize(value);
+			assertTrue(normalised >= -180.0 && normalised < 180.0,
+					"normalize(" + value + ") returned " + normalised);
+			double turns = Math.rint((value - normalised) / 360.0);
+			assertEquals(0.0, Math.abs(value - normalised - turns * 360.0), 1e-6,
+					"normalize(" + value + ") changed the direction");
+		}
+	}
+
+
+	@Test
+	@DisplayName("+180 and -180 describe the same direction and show the same arrow")
+	void behindIsUnambiguous() {
+		assertEquals(DirectionHelper.arrowFor(-180.0), DirectionHelper.arrowFor(180.0));
+		assertEquals(DOWN, DirectionHelper.arrowFor(180.0));
 	}
 
 	@Test
