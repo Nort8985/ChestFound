@@ -65,6 +65,10 @@ jobs:
               # Gradle "What went wrong" blocks
               for m in re.finditer(r"^\* What went wrong:\n(.+)$", text, re.M):
                   problems.append(("gradle", "error", m.group(1).strip()))
+              for m in re.finditer(r"^> (.+)$", text, re.M):
+                  problems.append(("gt", "error", m.group(1).strip()[:600]))
+              for m in re.finditer(r"^Caused by: (.+)$", text, re.M):
+                  problems.append(("causedby", "error", m.group(1).strip()[:600]))
               for m in re.finditer(r"^(FAILURE: .+)$", text, re.M):
                   problems.append(("gradle", "error", m.group(1).strip()))
               for m in re.finditer(r"^(.+\.java:\d+): error: (.+)$", text, re.M):
@@ -86,6 +90,8 @@ jobs:
           for path, level, msg in uniq[:limit]:
               if path == "gradle":
                   print(f"::{level}::{esc(msg)[:3500]}")
+              elif path in ("causedby", "gt"):
+                  print(f"::error ::{esc(msg)[:3500]}")
               else:
                   print(f"::{level} file={path}::{esc(msg)[:3500]}")
 
