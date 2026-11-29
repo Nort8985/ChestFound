@@ -14,6 +14,10 @@ on:
         description: "Mark the release as a pre-release"
         type: boolean
         default: false
+      source_ref:
+        description: "Optional: build this ref (tag or full commit SHA) instead of the branch the workflow runs on. Used to re-create a release whose commit is no longer reachable from a branch."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -21,8 +25,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # A dispatch can only start from a branch or tag, but a release has to be built from the exact
+      # commit it belongs to. This lets a run check out that commit while the workflow itself comes
+      # from the default branch.
+      SOURCE_REF: ${{ inputs.source_ref }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref != '' && inputs.source_ref || github.sha }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -248,9 +259,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag }}
           PRERELEASE: ${{ inputs.prerelease }}
+          # The commit the jar was actually built from, which is what the release must point at.
+          BUILD_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -e
-          echo "tag='$TAG' prerelease='$PRERELEASE' sha=$GITHUB_SHA"
+          echo "tag='$TAG' prerelease='$PRERELEASE' sha=$GITHUB_SHA build_sha=$BUILD_SHA"
           if [ -z "$TAG" ]; then
             echo "No release tag given; skipping the release."
             exit 0
@@ -268,9 +282,9 @@ jobs:
             echo "See README.md (Russian) or README.en.md (English) for features, data layout and known limitations."
           } > notes.md
           if [ "$(echo "$PRERELEASE" | tr 'A-Z' 'a-z')" = "true" ]; then
-            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$GITHUB_SHA" --prerelease --notes-file notes.md
+            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$BUILD_SHA" --prerelease --notes-file notes.md
           else
-            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$GITHUB_SHA" --notes-file notes.md
+            gh release create "$TAG" "$jar" --title "ChestSearch $TAG" --target "$BUILD_SHA" --notes-file notes.md
           fi
           gh release view "$TAG" --json assets --jq '.assets[] | "asset: \(.name) \(.size) bytes"'
 
