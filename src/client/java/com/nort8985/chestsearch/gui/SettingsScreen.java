@@ -43,7 +43,7 @@ public class SettingsScreen extends ScreenBase {
 
 	@Override
 	protected int computeHeight() {
-		return 250;
+		return 270;
 	}
 
 	@Override
@@ -174,7 +174,7 @@ public class SettingsScreen extends ScreenBase {
 		super.render(context, mouseX, mouseY, delta);
 
 		ChestSearchClient client = mod();
-		int y = top + panelHeight - 52;
+		int y = top + panelHeight - 58;
 		if (client != null) {
 			String world = client.getCurrentWorld() != null ? client.getCurrentWorld().getDisplayName() : "-";
 			Draw.text(context, textRenderer, Text.translatable("chestsearch.settings.world", world).getString(),

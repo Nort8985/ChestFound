@@ -27,7 +27,7 @@
   "chestsearch.search.nothing": "Ничего не найдено",
   "chestsearch.search.nothing.hint": "Попробуйте другое название или отключите фильтр «только загруженные»",
   "chestsearch.search.noDatabase": "База данных ещё пуста — откройте сундук, бочку или шалкер, чтобы начать",
-  "chestsearch.search.results": "Найдено предметов: %s",
+  "chestsearch.search.results": "Хранилищ: %s",
   "chestsearch.search.storages": "Хранилищ: %s",
   "chestsearch.search.total": "Всего: %s",
   "chestsearch.search.truncated": "Показаны первые результаты",

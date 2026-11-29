@@ -149,7 +149,8 @@ public class ChestSearchScreen extends ScreenBase {
 		}
 
 		int listTop = filterY + FILTER_HEIGHT + 4;
-		int listBottom = top + panelHeight - FOOTER_HEIGHT;
+		// The footer holds one line of text plus the action buttons underneath it.
+		int listBottom = top + panelHeight - FOOTER_HEIGHT - 18;
 		results = new ScrollableList(new ResultRows());
 		results.setBounds(contentLeft, listTop, contentWidth, Math.max(20, listBottom - listTop));
 	}
@@ -293,7 +294,8 @@ public class ChestSearchScreen extends ScreenBase {
 		int y = top + panelHeight - FOOTER_HEIGHT + 2;
 		Draw.separator(context, left + 8, y - 2, panelWidth - 16);
 
-		String count = Text.translatable("chestsearch.search.results", String.valueOf(response.getTotalItems())).getString();
+		String count = Text.translatable("chestsearch.search.results",
+				String.valueOf(response.getTotalItems())).getString();
 		context.drawTextWithShadow(textRenderer, count, left + 8, y + 3, Theme.TEXT_SECONDARY);
 
 		String total = Text.translatable("chestsearch.search.total",
@@ -305,7 +307,8 @@ public class ChestSearchScreen extends ScreenBase {
 			String storages = Text.translatable("chestsearch.search.storages",
 					String.valueOf(response.getTotalStorages())).getString();
 			int x = left + 8 + textRenderer.getWidth(count) + 8;
-			if (x + textRenderer.getWidth(storages) < left + panelWidth - 8) {
+			// Only draw the middle cell when it cannot collide with the right-aligned total.
+			if (x + textRenderer.getWidth(storages) < left + panelWidth - 12 - textRenderer.getWidth(total)) {
 				context.drawTextWithShadow(textRenderer, storages, x, y + 3, Theme.TEXT_MUTED);
 			}
 		}

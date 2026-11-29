@@ -27,7 +27,7 @@
   "chestsearch.search.nothing": "Nothing found",
   "chestsearch.search.nothing.hint": "Try another name or disable the \"loaded only\" filter",
   "chestsearch.search.noDatabase": "The database is empty — open a chest, barrel or shulker to begin",
-  "chestsearch.search.results": "Found items: %s",
+  "chestsearch.search.results": "Storages: %s",
   "chestsearch.search.storages": "Storages: %s",
   "chestsearch.search.total": "Total: %s",
   "chestsearch.search.truncated": "Showing the first results",
