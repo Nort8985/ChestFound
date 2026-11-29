@@ -48,6 +48,8 @@ public class ChestSearchScreen extends ScreenBase {
 	private final SearchFilter.SortMode[] sortModes = SearchFilter.SortMode.values();
 	private int sortModeIndex;
 
+	/** Screen to return to on close (the container that was open when this window was opened). */
+	private final net.minecraft.client.gui.screen.Screen returnTo;
 	private TextFieldWidget searchField;
 	private ScrollableList results;
 	private SearchQuery query = SearchQuery.empty();
@@ -60,7 +62,21 @@ public class ChestSearchScreen extends ScreenBase {
 	private long toastUntil;
 
 	public ChestSearchScreen() {
+		this((net.minecraft.client.gui.screen.Screen) null);
+	}
+
+	/** @param returnTo screen shown again when this window closes (may be {@code null}) */
+	public ChestSearchScreen(net.minecraft.client.gui.screen.Screen returnTo) {
 		super(Text.translatable("chestsearch.name"));
+		this.returnTo = returnTo;
+	}
+
+	/**
+	 * Opens the search window from a container screen and remembers it, so closing the window puts
+	 * the player back into the container they were using instead of dropping them into the world.
+	 */
+	public static void openFrom(net.minecraft.client.gui.screen.Screen parent) {
+		net.minecraft.client.MinecraftClient.getInstance().setScreen(new ChestSearchScreen(parent));
 	}
 
 	@Override
@@ -357,7 +373,11 @@ public class ChestSearchScreen extends ScreenBase {
 			client.getConfig().config.lastWindowHeight = panelHeight;
 			client.getConfig().save();
 		}
-		super.close();
+		if (returnTo != null) {
+			net.minecraft.client.MinecraftClient.getInstance().setScreen(returnTo);
+		} else {
+			super.close();
+		}
 	}
 
 	@Override
