@@ -222,13 +222,18 @@ jobs:
           unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Publish release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && steps.verify.outcome == 'success' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && steps.verify.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -e
+          echo "tag='$TAG' prerelease='$PRERELEASE' sha=$GITHUB_SHA"
+          if [ -z "$TAG" ]; then
+            echo "No release tag given; skipping the release."
+            exit 0
+          fi
           jar=$(echo build/libs/*.jar | tr ' ' '\n' | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1)
           name=$(basename "$jar")
           echo "Releasing $name as $TAG"
