@@ -131,6 +131,7 @@ public class ChestSearchClient implements ClientModInitializer {
 				LOGGER.error("Could not install the database for {}", world, e);
 			}
 		}));
+	}
 
 	private void onLeaveWorld() {
 		worldGeneration++;
