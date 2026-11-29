@@ -265,10 +265,12 @@ jobs:
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -euo pipefail
+          echo "::notice::release step started"
           # The commit the jar was actually built from. `github.sha` is the ref the dispatch started
           # from, which is *not* the checked out commit when `source_ref` is used, so it is read from
           # the worktree: the release must point at the code that is inside the jar.
           BUILD_SHA=$(git rev-parse HEAD)
+          echo "::notice::build sha $BUILD_SHA, tag $TAG"
           echo "tag='$TAG' prerelease='$PRERELEASE' dispatched_sha=$GITHUB_SHA build_sha=$BUILD_SHA"
           if [ -z "$TAG" ]; then
             echo "No release tag given; skipping the release."
@@ -288,6 +290,7 @@ jobs:
             echo
             echo "See README.md (Russian) or README.en.md (English) for features, data layout and known limitations."
           } > notes.md
+          echo "::notice::release notes written, jar $name"
 
           # The tag is created here rather than by `gh release create --target`: that flag has to
           # resolve the commit for a repository whose checkout is detached, which is exactly this
@@ -296,8 +299,11 @@ jobs:
           if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
             echo "Tag $TAG already exists on the remote."
           else
-            git tag "$TAG" "$BUILD_SHA"
-            git push origin "refs/tags/$TAG"
+            if ! out=$(git tag "$TAG" "$BUILD_SHA" && git push origin "refs/tags/$TAG" 2>&1); then
+              echo "::error::could not create tag $TAG: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
+              exit 1
+            fi
+            echo "::notice::tag $TAG created and pushed"
           fi
 
           extra=()
