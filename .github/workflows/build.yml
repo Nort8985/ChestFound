@@ -167,12 +167,13 @@ jobs:
         if: always()
         run: |
           set -e
-          jars=(build/libs/*.jar)
-          if [ ! -e "${jars[0]}" ]; then
-            echo "No jar was produced"
+          # The main artifact is the plain mod jar; sources/dev jars are siblings and must not be
+          # verified instead (they legitimately contain no classes).
+          jar=$(ls build/libs/*.jar 2>/dev/null | grep -v -e '-sources' -e '-dev' -e '-javadoc' | head -1 || true)
+          if [ -z "$jar" ] || [ ! -e "$jar" ]; then
+            echo "No mod jar was produced (found: $(ls build/libs 2>/dev/null | tr '\n' ' '))"
             exit 1
           fi
-          jar="${jars[0]}"
           echo "Inspecting $jar"
           for required in \
               fabric.mod.json \
@@ -191,7 +192,7 @@ jobs:
               exit 1
             fi
           done
-          echo "::notice::refmap entries: $(unzip -l "$jar" | grep -c refmap || true)"
+          echo "::notice::jar $(basename "$jar") refmap entries: $(unzip -l "$jar" | grep -c refmap || true)"
           echo "::notice::class count: $(unzip -l "$jar" | grep -c '\.class$')"
           unzip -p "$jar" fabric.mod.json | head -40
 
