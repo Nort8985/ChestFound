@@ -4,6 +4,7 @@ import com.nort8985.chestsearch.gui.theme.Theme;
 import com.nort8985.chestsearch.gui.widget.Draw;
 import com.nort8985.chestsearch.navigation.ChestWaypoint;
 import com.nort8985.chestsearch.navigation.DirectionHelper;
+import com.nort8985.chestsearch.util.RenderGuard;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.render.RenderTickCounter;
@@ -23,14 +24,24 @@ import net.minecraft.util.Identifier;
  */
 public final class HudOverlay {
 	private static final Identifier ID = Identifier.of("chestsearch", "waypoint_hud");
-	/** Counts failures so the error is logged once instead of every frame. */
-	private static int failures;
+	/** Rate limited failure reporting: logged at most once every five seconds. */
+	private static final RenderGuard GUARD = new RenderGuard("waypoint-hud");
+	/** After this many failures the strip stays off for the rest of the session. */
+	private static final int MAX_FAILURES = 5;
+	/** Set when the strip gave up; the HUD keeps working without it. */
+	private static boolean disabledAfterError;
 
 	private HudOverlay() {
 	}
 
 	public static void register() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, ID, HudOverlay::renderSafely);
+	}
+
+	/** Allows the strip to try again after a world change or a fixed failure. */
+	public static void resetForNewWorld() {
+		disabledAfterError = false;
+		GUARD.reset();
 	}
 
 	/**
@@ -41,12 +52,16 @@ public final class HudOverlay {
 	 * must degrade to "no strip" and stay logged instead of breaking the frame.
 	 */
 	private static void renderSafely(DrawContext context, RenderTickCounter tickCounter) {
+		if (disabledAfterError) {
+			return;
+		}
 		try {
 			render(context, tickCounter);
 		} catch (RuntimeException | LinkageError e) {
-			if (failures++ < 1) {
-				ChestSearchClient.LOGGER.error("Waypoint HUD strip failed and is skipped", e);
+			if (GUARD.totalFailures() + 1 >= MAX_FAILURES) {
+				disabledAfterError = true;
 			}
+			GUARD.fail(ChestSearchClient.LOGGER, "Waypoint HUD strip failed and is skipped", e);
 		}
 	}
 

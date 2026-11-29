@@ -105,21 +105,32 @@ public class ChestSearchClient implements ClientModInitializer {
 		lastDimension = dimensionOf(client.world);
 		int generation = ++worldGeneration;
 
+		// A new world gets a fresh render session: a failure in the previous world (or a buffer that
+		// belonged to its render lifecycle) must not disable the markers forever.
+		WaypointRenderer.resetForNewWorld();
+		HudOverlay.resetForNewWorld();
+
 		databaseManager.load(world).thenAccept(outcome -> client.execute(() -> {
 			if (generation != worldGeneration) {
 				// The player left the world (or switched to another one) while the file was loading.
 				LOGGER.debug("Discarding stale database load for {}", world);
 				return;
 			}
-			database = outcome.database();
-			activeScanner = new ContainerScanner(database);
-			savePending = false;
-			if (outcome.isProblem()) {
-				LOGGER.warn("Database for {} loaded with problems: {}", world, outcome.message());
+			// Everything below runs on the client thread from a tick/render callback: an exception
+			// escaping here would be rethrown by the game loop and take the client down, so the
+			// hand-over is guarded. A failed load simply leaves the database empty and usable.
+			try {
+				database = outcome.database();
+				activeScanner = new ContainerScanner(database);
+				savePending = false;
+				if (outcome.isProblem()) {
+					LOGGER.warn("Database for {} loaded with problems: {}", world, outcome.message());
+				}
+				LOGGER.info("Loaded {} storages for {} [{}]", database.size(), world.getDisplayName(), outcome.status());
+			} catch (RuntimeException | LinkageError e) {
+				LOGGER.error("Could not install the database for {}", world, e);
 			}
-			LOGGER.info("Loaded {} storages for {} [{}]", database.size(), world.getDisplayName(), outcome.status());
 		}));
-	}
 
 	private void onLeaveWorld() {
 		worldGeneration++;
@@ -136,7 +147,14 @@ public class ChestSearchClient implements ClientModInitializer {
 		nameResolver.clear();
 	}
 
-	/** Resolves the world identity from singleplayer save name or server address. */
+	/**
+	 * Resolves the world identity from the singleplayer save folder or the server address.
+	 *
+	 * <p>Order matters for stability, not just for availability: the key must be the same on every
+	 * join of the same save. The absolute save directory is used first; only when it cannot be
+	 * resolved (very early join, unusual server setup) a weaker identity is used. The weaker paths
+	 * are logged, because a key that changes between joins looks exactly like "my index vanished".
+	 */
 	public static WorldIdentifier resolveWorld(MinecraftClient client,
 			net.minecraft.client.network.ClientPlayNetworkHandler handler) {
 		ServerInfo serverInfo = client.getCurrentServerEntry();
@@ -159,14 +177,19 @@ public class ChestSearchClient implements ClientModInitializer {
 					LOGGER.debug("Could not resolve the save directory: {}", e.toString());
 				}
 			}
-			if (saveFolder == null && serverInfo != null && serverInfo.name != null) {
-				// Last resort: the world-list entry name is the folder name of the save.
-				saveFolder = serverInfo.name;
-			}
 			if (saveFolder != null) {
 				return WorldIdentifier.singleplayer(saveFolder, saveName);
 			}
+			// Fallback chain. The world-list entry name is the save <em>folder</em> name, so it is
+			// stable across joins and is preferred over the display name.
+			if (serverInfo != null && serverInfo.name != null && !serverInfo.name.isBlank()) {
+				LOGGER.warn("Save directory unavailable; keying the database by the world entry '{}'",
+						serverInfo.name);
+				return WorldIdentifier.singleplayerFolder(serverInfo.name, saveName);
+			}
 			if (saveName != null) {
+				LOGGER.warn("Save directory and world entry unavailable; keying the database by the "
+						+ "display name '{}' — renaming the world will change this key", saveName);
 				return WorldIdentifier.singleplayerFolder(saveName, saveName);
 			}
 			return WorldIdentifier.fallback("singleplayer");

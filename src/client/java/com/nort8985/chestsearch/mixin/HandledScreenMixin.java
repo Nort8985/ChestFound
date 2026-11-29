@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.nort8985.chestsearch.util.RenderGuard;
+
 /**
  * Adds the ChestSearch button to the player inventory and to every container window the mod can
  * index.
@@ -47,10 +49,38 @@ public abstract class HandledScreenMixin {
 	@Shadow
 	public abstract ScreenHandler getScreenHandler();
 
+	/** After this many failures the button stops being maintained in this session. */
+	private static final int MAX_FAILURES = 3;
+	/** Rate limited log, so a broken tick cannot flood the log once per tick. */
+	private static final RenderGuard guardedFailures = new RenderGuard("inventory-button");
+	private static int failures;
+	private static boolean disabledAfterError;
 	private InventoryButton chestsearch$button;
 
+	/**
+	 * Runs inside <em>vanilla's</em> screen tick, not inside a ChestSearch screen. An exception here
+	 * would propagate through {@code Screen#tick} into the client tick loop, where the game answers
+	 * with a crash report — and anything half applied (a widget list, a field) can leave the screen
+	 * in a state that never renders again. The button is a convenience, so it is guarded and gives up
+	 * after a few failures instead of breaking every container window.
+	 */
 	@Inject(method = "method_37432", at = @At("TAIL"))
 	private void chestsearch$maintainButton(CallbackInfo ci) {
+		if (disabledAfterError) {
+			return;
+		}
+		try {
+			chestsearch$maintainButtonUnsafe();
+		} catch (RuntimeException | LinkageError e) {
+			if (++failures >= MAX_FAILURES) {
+				disabledAfterError = true;
+			}
+			guardedFailures.fail(ChestSearchClient.LOGGER,
+					"ChestSearch button in the container window failed; it is skipped", e);
+		}
+	}
+
+	private void chestsearch$maintainButtonUnsafe() {
 		ChestSearchClient mod = ChestSearchClient.get();
 		if (mod == null || mod.getConfig() == null) {
 			return;

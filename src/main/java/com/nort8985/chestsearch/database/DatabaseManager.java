@@ -114,7 +114,9 @@ public final class DatabaseManager {
 	/** Synchronous variant, used by tests and by the import flow. */
 	public LoadOutcome loadBlocking(WorldIdentifier world) {
 		Path file = databaseFile(world);
-		importLegacyDatabase(world, file);
+		// A migration may move a file that this key already had (e.g. after a folder rename), so
+		// the target path is recomputed from whatever is on disk afterwards.
+		file = importLegacyDatabase(world, file);
 		StorageDatabase database = new StorageDatabase(world);
 		LoadOutcome outcome;
 		if (!Files.exists(file)) {
@@ -160,22 +162,24 @@ public final class DatabaseManager {
 	 * <p>Only runs when the new file is absent, and only for singleplayer worlds. A world renamed in
 	 * the meantime cannot be matched (the old key is gone), which is exactly why the key changed.
 	 */
-	private void importLegacyDatabase(WorldIdentifier world, Path target) {
+	private Path importLegacyDatabase(WorldIdentifier world, Path target) {
 		if (!"sp".equals(world.getKind()) || Files.exists(target)) {
-			return;
+			return target;
 		}
 		Path legacy = getWorldsDirectory()
 				.resolve(WorldIdentifier.legacySingleplayerFolderName(world.getDisplayName()))
 				.resolve(DATABASE_FILE);
 		if (!Files.exists(legacy)) {
-			return;
+			return target;
 		}
 		try {
 			Files.createDirectories(target.getParent());
 			Files.move(legacy, target, StandardCopyOption.REPLACE_EXISTING);
 			LOGGER.info("Migrated the database of '{}' from the old name based layout", world.getDisplayName());
+			return target;
 		} catch (IOException e) {
 			LOGGER.warn("Could not migrate the old database {}: {}", legacy, e.toString());
+			return target;
 		}
 	}
 
