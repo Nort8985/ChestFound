@@ -56,22 +56,23 @@ public abstract class HandledScreenMixin {
 			return;
 		}
 		Screen self = (Screen) (Object) this;
+		ScreenAccessMixin access = (ScreenAccessMixin) (Object) this;
 		if (!mod.getConfig().config.showInventoryButton) {
 			if (chestsearch$button != null) {
-				self.remove(chestsearch$button);
+				access.chestsearch$remove(chestsearch$button);
 				chestsearch$button = null;
 			}
 			return;
 		}
 		if (!chestsearch$shouldShow(self)) {
 			if (chestsearch$button != null) {
-				self.remove(chestsearch$button);
+				access.chestsearch$remove(chestsearch$button);
 				chestsearch$button = null;
 			}
 			return;
 		}
 		if (chestsearch$button == null || !chestsearch$isChild(self)) {
-			chestsearch$attach(self);
+			chestsearch$attach(self, access);
 			return;
 		}
 		chestsearch$button.setPosition(chestsearch$buttonX(self), chestsearch$buttonY(self));
@@ -99,13 +100,13 @@ public abstract class HandledScreenMixin {
 		return false;
 	}
 
-	private void chestsearch$attach(Screen self) {
+	private void chestsearch$attach(Screen self, ScreenAccessMixin access) {
 		if (chestsearch$button != null) {
-			self.remove(chestsearch$button);
+			access.chestsearch$remove(chestsearch$button);
 		}
 		chestsearch$button = new InventoryButton(chestsearch$buttonX(self), chestsearch$buttonY(self),
 				Text.translatable("chestsearch.button.open"), () -> ChestSearchScreen.openFrom(self));
-		self.addDrawableChild(chestsearch$button);
+		access.chestsearch$addDrawableChild(chestsearch$button);
 	}
 
 	/**
