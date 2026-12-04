@@ -18,7 +18,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"chestsearch" {
+		"chestfound" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}

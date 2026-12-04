@@ -1,6 +1,6 @@
-# ChestSearch
+# ChestFound
 
-A **client-side** search engine for your Minecraft containers. ChestSearch remembers what you put
+A **client-side** search engine for your Minecraft containers. ChestFound remembers what you put
 in every chest, barrel and shulker box you open, and finds the item again in a second — even after
 you forgot which of the two hundred chests it was in.
 
@@ -18,14 +18,14 @@ you forgot which of the two hundred chests it was in.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.18.0 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into your `mods` folder.
-3. Put `chestsearch-1.0.3.jar` (the current version) into the same `mods` folder.
+3. Put `chestfound-1.0.3.jar` (the current version) into the same `mods` folder.
 4. Launch the game. The mod is client-only; servers do not need it and cannot detect it as a
    server-side requirement.
 
 ### Building from source
 
 ```bash
-./gradlew build          # jar in build/libs/chestsearch-1.0.3.jar
+./gradlew build          # jar in build/libs/chestfound-1.0.3.jar
 ./gradlew test           # unit tests for the database and the search engine
 ```
 
@@ -54,7 +54,7 @@ in the index.
 | Show/hide all markers | `]` |
 | Clear all markers | `\` |
 
-All four are rebindable in *Options → Controls → Key Binds* under the **ChestSearch** category.
+All four are rebindable in *Options → Controls → Key Binds* under the **ChestFound** category.
 The search and storage windows can also be opened from the small **CS** button that appears next to
 the title of the player inventory and of every container window.
 
@@ -105,10 +105,10 @@ they never modify the world.
 ## 3. Where the data lives
 
 ```
-config/chestsearch/config.json            settings
-config/chestsearch/worlds/<world>/storage.json   one database per world / server
-config/chestsearch/worlds/<world>/backups/       rolling backups (5 kept)
-config/chestsearch/exports/                      export files
+config/chestfound/config.json            settings
+config/chestfound/worlds/<world>/storage.json   one database per world / server
+config/chestfound/worlds/<world>/backups/       rolling backups (5 kept)
+config/chestfound/exports/                      export files
 ```
 
 The world folder derives from the connection identity, so singleplayer saves and different servers
@@ -151,7 +151,7 @@ world off the client thread.
 | `disabledTypes` | `[]` | storage types that should never be indexed |
 
 The settings window also offers **Export / Import / Clear database**. Export writes a JSON file to
-`config/chestsearch/exports/`; Import reads the newest export and merges it, skipping duplicate ids;
+`config/chestfound/exports/`; Import reads the newest export and merges it, skipping duplicate ids;
 Clear empties the current world's database after a confirmation.
 
 ---
@@ -159,7 +159,7 @@ Clear empties the current world's database after a confirmation.
 ## 4. Architecture
 
 ```
-com.nort8985.chestsearch
+com.nort8985.chestfound
 ├── client        entrypoint, DI, lifecycle wiring, keybinds, HUD strip
 ├── scanner       container detection, double-chest pairing, slot reading
 ├── database      JSON serializer, in-memory index, async manager (atomic saves)
@@ -258,12 +258,12 @@ The tests cover:
 
 ### Downloading the jar
 
-* **Release page:** `https://github.com/Nort8985/ChestSearch/releases/latest` — the attached
-  `chestsearch-1.0.3.jar` is built from the latest commit by CI and passes the jar verification
+* **Release page:** `https://github.com/Nort8985/ChestFound/releases/latest` — the attached
+  `chestfound-1.0.3.jar` is built from the latest commit by CI and passes the jar verification
   step. Older versions (`1.0.0`) stay in the release list and are never overwritten.
-* **Actions tab:** the `Build` workflow uploads `chestsearch-artifacts` (the jar plus the compiler,
+* **Actions tab:** the `Build` workflow uploads `chestfound-artifacts` (the jar plus the compiler,
   test and packaging logs) for every green run.
-* **Locally:** `./gradlew build` → `build/libs/chestsearch-1.0.3.jar`.
+* **Locally:** `./gradlew build` → `build/libs/chestfound-1.0.3.jar`.
 
 Release automation: *Actions → Build → Run workflow*, fill in `release_tag` (e.g. `v1.0.4`) and
 optionally tick `prerelease`. An empty tag means a normal build without publishing.
@@ -300,7 +300,7 @@ Published releases are never overwritten, so the previous version stays download
   in-game run (there is no Minecraft client in this environment). What to check in a live client:
   markers render, the HUD strip shows, windows open and close, and `logs/latest.log` contains
   `Waypoint markers active (...)`, which proves the marker code actually ran.
-* Markers, the HUD strip and every ChestSearch window are wrapped in guards: a failure is logged once
+* Markers, the HUD strip and every ChestFound window are wrapped in guards: a failure is logged once
   and the feature is skipped, instead of throwing inside the frame and taking the whole GUI (including
   the main menu) down with it.
 

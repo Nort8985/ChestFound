@@ -150,7 +150,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## ChestSearch build diagnostics"
+            echo "## ChestFound build diagnostics"
             echo ""
             echo "### Java compiler errors"
             echo '```'
@@ -181,7 +181,7 @@ jobs:
             echo '```'
             for jar in build/libs/*.jar; do
               [ -e "$jar" ] || continue
-              unzip -p "$jar" chestsearch.client.mixins.json 2>/dev/null || echo "missing mixin config!"
+              unzip -p "$jar" chestfound.client.mixins.json 2>/dev/null || echo "missing mixin config!"
               echo
             done
             echo '```'
@@ -200,7 +200,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chestsearch-artifacts
+          name: chestfound-artifacts
           path: |
             build/libs/*.jar
             compile.log
@@ -225,14 +225,14 @@ jobs:
           echo "Inspecting $jar"
           for required in \
               fabric.mod.json \
-              chestsearch.client.mixins.json \
-              assets/chestsearch/lang/en_us.json \
-              assets/chestsearch/lang/ru_ru.json \
-              com/nort8985/chestsearch/client/ChestSearchClient.class \
-              com/nort8985/chestsearch/gui/ChestSearchScreen.class \
-              com/nort8985/chestsearch/mixin/HandledScreenMixin.class \
-              com/nort8985/chestsearch/scanner/ContainerScanner.class \
-              com/nort8985/chestsearch/database/DatabaseManager.class; do
+              chestfound.client.mixins.json \
+              assets/chestfound/lang/en_us.json \
+              assets/chestfound/lang/ru_ru.json \
+              com/nort8985/chestfound/client/ChestFoundClient.class \
+              com/nort8985/chestfound/gui/ChestFoundScreen.class \
+              com/nort8985/chestfound/mixin/HandledScreenMixin.class \
+              com/nort8985/chestfound/scanner/ContainerScanner.class \
+              com/nort8985/chestfound/database/DatabaseManager.class; do
             if unzip -l "$jar" | grep -q " $required\$"; then
               echo "  ok: $required"
             else
@@ -245,12 +245,12 @@ jobs:
           # Prove the mixin was remapped: @Shadow fields must carry intermediary names, not Yarn
           # names, otherwise the mixin would fail to apply at runtime.
           tmp=$(mktemp -d)
-          unzip -o -q "$jar" 'com/nort8985/chestsearch/mixin/*.class' -d "$tmp"
-          for cls in "$tmp"/com/nort8985/chestsearch/mixin/*.class; do
+          unzip -o -q "$jar" 'com/nort8985/chestfound/mixin/*.class' -d "$tmp"
+          for cls in "$tmp"/com/nort8985/chestfound/mixin/*.class; do
             echo "== $(basename "$cls")"
             javap -p -c "$cls" 2>/dev/null | grep -E "field_[0-9]+|method_[0-9]+|int x;|int y;" | head -12
           done
-          echo "::notice::mixin shadow fields remapped: $(javap -p "$tmp"/com/nort8985/chestsearch/mixin/HandledScreenMixin.class | grep -c field_ || true) intermediary names"
+          echo "::notice::mixin shadow fields remapped: $(javap -p "$tmp"/com/nort8985/chestfound/mixin/HandledScreenMixin.class | grep -c field_ || true) intermediary names"
           unzip -p "$jar" fabric.mod.json | head -40
 
       - name: Publish release
@@ -286,7 +286,7 @@ jobs:
             echo
             echo "**Install:** place \`$name\` in \`.minecraft/mods\` together with Fabric Loader 0.18+ for 1.21.11 and Fabric API for 1.21.11. Nothing is needed on the server."
             echo
-            echo "**Hotkeys:** \`C\` search, \`[\` storage list, \`]\` toggle markers, \`\\\` clear markers (rebindable under Controls -> Key Binds -> ChestSearch)."
+            echo "**Hotkeys:** \`C\` search, \`[\` storage list, \`]\` toggle markers, \`\\\` clear markers (rebindable under Controls -> Key Binds -> ChestFound)."
             echo
             echo "See README.md (Russian) or README.en.md (English) for features, data layout and known limitations."
           } > notes.md
@@ -321,7 +321,7 @@ jobs:
           fi
 
           if ! out=$(gh release create "$TAG" "$jar" --repo "$GITHUB_REPOSITORY" \
-                --title "ChestSearch $TAG" "${target_args[@]}" --notes-file notes.md "${extra[@]}" 2>&1); then
+                --title "ChestFound $TAG" "${target_args[@]}" --notes-file notes.md "${extra[@]}" 2>&1); then
             echo "::error::gh release create failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-800)"
             exit 1
           fi

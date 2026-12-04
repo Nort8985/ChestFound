@@ -1,34 +1,34 @@
 {
-	"schemaVersion": 1,
-	"id": "chestsearch",
-	"version": "${version}",
-	"name": "ChestSearch",
-	"description": "Client-side search engine for your containers. Remembers what you stored, where you stored it, and finds it in seconds.",
-	"authors": [
-		"Nort8985"
-	],
-	"contact": {
-		"homepage": "https://github.com/Nort8985/ChestSearch",
-		"sources": "https://github.com/Nort8985/ChestSearch",
-		"issues": "https://github.com/Nort8985/ChestSearch/issues"
-	},
-	"license": "CC0-1.0",
-	"environment": "client",
-	"entrypoints": {
-		"client": [
-			"com.nort8985.chestsearch.client.ChestSearchClient"
+		"schemaVersion": 1,
+		"id": "chestfound",
+		"version": "${version}",
+		"name": "ChestFound",
+		"description": "Client-side search engine for your containers. Remembers what you stored, where you stored it, and finds it in seconds.",
+		"authors": [
+			"Nort8985"
+		],
+		"contact": {
+			"homepage": "https://github.com/Nort8985/ChestFound",
+			"sources": "https://github.com/Nort8985/ChestFound",
+			"issues": "https://github.com/Nort8985/ChestFound/issues"
+		},
+		"license": "CC0-1.0",
+		"environment": "client",
+		"entrypoints": {
+			"client": [
+				"com.nort8985.chestfound.client.ChestFoundClient"
+			]
+		},
+		"depends": {
+			"fabricloader": ">=0.18.0",
+			"minecraft": "~1.21.11",
+			"java": ">=21",
+			"fabric-api": "*"
+		},
+		"mixins": [
+			{
+				"config": "chestfound.client.mixins.json",
+				"environment": "client"
+			}
 		]
-	},
-	"depends": {
-		"fabricloader": ">=0.18.0",
-		"minecraft": "~1.21.11",
-		"java": ">=21",
-		"fabric-api": "*"
-	},
-	"mixins": [
-		{
-			"config": "chestsearch.client.mixins.json",
-			"environment": "client"
-		}
-	]
-}
+	}
